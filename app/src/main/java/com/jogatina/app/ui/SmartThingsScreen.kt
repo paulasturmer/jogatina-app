@@ -43,6 +43,7 @@ import com.jogatina.app.data.SmartThingsConfig
 import com.jogatina.app.data.SmartThingsMode
 import com.jogatina.app.data.smartthings.SmartThingsApi
 import com.jogatina.app.data.smartthings.StDevice
+import com.jogatina.app.data.smartthings.SmartThingsNotificationSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,8 +58,14 @@ fun SmartThingsScreen(state: GameUiState, controller: GameController, onBack: ()
     var listenerEnabled by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         listenerEnabled = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+        // Acabou de conceder o acesso com a integração desligada: liga o modo Notificações.
+        if (listenerEnabled && controller.settings.smartThings.mode == SmartThingsMode.OFF) {
+            update { it.copy(mode = SmartThingsMode.NOTIFICATIONS) }
+        }
         onPauseOrDispose { }
     }
+    val connected by SmartThingsNotificationSource.listenerConnected.collectAsStateWithLifecycle()
+    val recent by context.container.smartThingsNotifications.recent.collectAsStateWithLifecycle()
     val apiStatus by context.container.smartThingsStatus.collectAsStateWithLifecycle()
     var devices by remember { mutableStateOf<List<StDevice>>(emptyList()) }
     var listMessage by remember { mutableStateOf<String?>(null) }
@@ -90,7 +97,13 @@ fun SmartThingsScreen(state: GameUiState, controller: GameController, onBack: ()
                 SmartThingsMode.OFF -> Unit
                 SmartThingsMode.NOTIFICATIONS -> {
                     SectionTitle("1. Acesso às notificações")
-                    Text(if (listenerEnabled) "✅ Acesso concedido" else "⚠️ Acesso não concedido")
+                    Text(
+                        when {
+                            !listenerEnabled -> "⚠️ Acesso não concedido"
+                            connected -> "✅ Acesso concedido · leitor conectado"
+                            else -> "⚠️ Acesso concedido, mas o leitor está desconectado. Desligue e ligue o acesso do Jogatina."
+                        },
+                    )
                     OutlinedButton(onClick = {
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     }) { Text("Abrir configurações de acesso a notificações") }
@@ -109,6 +122,23 @@ fun SmartThingsScreen(state: GameUiState, controller: GameController, onBack: ()
                                 Text(desc, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp))
                             }
                         }
+                    }
+                    SectionTitle("Diagnóstico")
+                    if (recent.isEmpty()) {
+                        Text(
+                            "Nenhuma mensagem JOGATINA recebida desde que o app abriu. Clique numa tag para testar.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    recent.forEach { e ->
+                        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale("pt", "BR")).format(java.util.Date(e.time))
+                        Text("$time · ${e.text}", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "${e.result} · ${e.packageName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (e.result.startsWith("aplicado")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
                     }
                     SwitchRow(
                         "Aceitar mensagens de qualquer app",

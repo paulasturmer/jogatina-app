@@ -138,6 +138,8 @@ class GameController(
 
     fun dismissBanner() = _state.update { it.copy(banner = null) }
 
+    fun showBanner(text: String) = _state.update { it.copy(banner = Banner(text, ++bannerSeq)) }
+
     private fun publish(source: String?, banner: Banner? = null) {
         _state.value = snapshot(_state.value.settings, banner, source ?: _state.value.lastSource)
     }

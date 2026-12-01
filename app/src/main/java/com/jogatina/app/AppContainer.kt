@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /** Injeção de dependências manual: um objeto por processo. */
@@ -32,8 +33,22 @@ class AppContainer(app: Application) {
     val simulatedTags = SimulatedTagSource().also { it.start(controller) }
     /** Situação da integração por API (mostrada na tela do SmartThings). */
     val smartThingsStatus = MutableStateFlow("API: parada.")
-    val smartThingsNotifications = SmartThingsNotificationSource { controller.settings.smartThings }
-        .also { it.start(controller) }
+    val smartThingsNotifications = SmartThingsNotificationSource(
+        config = { controller.settings.smartThings },
+        isGameActive = { controller.state.value.isActive },
+        onIgnored = { reason -> scope.launch { controller.showBanner("Tag recebida, mas: $reason") } },
+    ).also { it.start(controller) }
+
+    init {
+        // Se o acesso a notificações já foi concedido, garante que o leitor esteja conectado.
+        if (app.packageName in androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(app)) {
+            runCatching {
+                android.service.notification.NotificationListenerService.requestRebind(
+                    android.content.ComponentName(app, com.jogatina.app.data.smartthings.SmartThingsNotificationListener::class.java),
+                )
+            }
+        }
+    }
 }
 
 class JogatinaApp : Application() {
