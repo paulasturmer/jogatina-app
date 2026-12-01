@@ -81,6 +81,10 @@ Versões: minSdk 26 (Android 8), compileSdk/targetSdk 36 (Android 16), AGP 8.13,
 
 > O projeto inclui o `app/google-services.json` do projeto Firebase `app-jogatina` (pacote `com.jogatina.app`) e o plugin `google-services`. Nenhum SDK do Firebase é usado por enquanto. Basta adicionar as dependências quando quiser usar Analytics, Crashlytics etc.
 
+## Publicação no teste interno
+
+Um workflow do GitHub Actions compila, assina e envia cada versão para a faixa **Teste interno** da Play Store. Ele dispara em commits com `[play-interno]` na mensagem. A configuração está em [PUBLICACAO.md](PUBLICACAO.md).
+
 ## Como instalar o APK no Galaxy
 
 1. No celular, ative as **Opções do desenvolvedor**: *Configurações → Sobre o telefone → Informações do software →* toque 7 vezes em *Número de compilação*.

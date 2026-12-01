@@ -8,3 +8,6 @@ captures/
 .kotlin/
 *.apk
 !dist/*.apk
+*.jks
+*.keystore
+play-service-account*.json

@@ -15,15 +15,29 @@ android {
         applicationId = "com.jogatina.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // No CI, o versionCode vem do número da execução do workflow (sempre crescente).
+        versionCode = providers.gradleProperty("jogatinaVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("jogatinaVersionName").orNull ?: "1.0"
+    }
+
+    // Chave de upload da Play Store: lida de variáveis de ambiente (secrets do GitHub Actions).
+    val uploadKeystore = providers.environmentVariable("JOGATINA_KEYSTORE").orNull
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = providers.environmentVariable("JOGATINA_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("JOGATINA_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("JOGATINA_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Assinado com a chave de debug para facilitar a instalação manual (sideload).
-            signingConfig = signingConfigs.getByName("debug")
+            // Sem a chave de upload (build local), assina com a chave de debug para instalação manual.
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 
