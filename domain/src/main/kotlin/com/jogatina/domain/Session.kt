@@ -13,6 +13,8 @@ sealed interface Feedback {
     data object SetEndSound : Feedback
     data object MatchEndSound : Feedback
     data object SideSwitchSound : Feedback
+    /** Som discreto de ponto marcado (não toca quando o ponto fecha o set/partida). */
+    data object PointSound : Feedback
     /** Inverter lados na tela, se a opção automática estiver ligada. */
     data object SetFinished : Feedback
     data class Speak(val text: String) : Feedback
@@ -62,6 +64,7 @@ class GameSession(val match: Match) {
                 out += Feedback.Banner("Set para ${names[set.team]}: ${set.score[set.team]} a ${set.score[set.team.other]}")
             }
         }
+        if (set == null && matchWon == null) out += Feedback.PointSound
         if (events.any { it is ScoreEvent.SideSwitch }) {
             out += Feedback.SideSwitchSound
             out += Feedback.Banner("Trocar de lado!")

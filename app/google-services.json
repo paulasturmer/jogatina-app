@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "353358131865",
+    "project_id": "app-jogatina",
+    "storage_bucket": "app-jogatina.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:353358131865:android:47fa4b41e822ffc7597e08",
+        "android_client_info": {
+          "package_name": "com.jogatina.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCVKPP8zJJrBZwnWA74Lz7Q6LwtGxt8oI0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

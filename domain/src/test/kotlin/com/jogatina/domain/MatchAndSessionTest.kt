@@ -88,6 +88,19 @@ class MatchAndSessionTest {
     }
 
     @Test
+    fun `som discreto a cada ponto, nunca ao desfazer, e trocado pelo som do set no ponto final`() {
+        val session = GameSession(Match(PickleballRules(11, bestOf = 3)))
+        val points = (1..10).map { session.handle(GameCommand.AddPoint(ONE), NAMES) }
+        points.forEach { assertEquals(1, it.feedback.count { f -> f == Feedback.PointSound }) }
+        val undo = session.handle(GameCommand.UndoLast, NAMES)
+        assertEquals(0, undo.feedback.count { it == Feedback.PointSound })
+        session.handle(GameCommand.AddPoint(ONE), NAMES) // 10-0 de novo
+        val setPoint = session.handle(GameCommand.AddPoint(ONE), NAMES)
+        assertEquals(0, setPoint.feedback.count { it == Feedback.PointSound })
+        assertEquals(1, setPoint.feedback.count { it == Feedback.SetEndSound })
+    }
+
+    @Test
     fun `fim de partida toca som de partida e nao de set`() {
         val session = GameSession(Match(PickleballRules(11, bestOf = 1)))
         val results = (1..11).map { session.handle(GameCommand.AddPoint(TWO), NAMES) }
