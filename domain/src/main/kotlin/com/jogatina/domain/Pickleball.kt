@@ -33,6 +33,10 @@ data class PickleballState(
     override val completedSets: List<SetScore> = emptyList(),
     override val winner: Team? = null,
     val sideSwitchAnnounced: Boolean = false,
+    /** Rally scoring: saca quem venceu o último rally. */
+    override val server: Team? = null,
+    /** Quem sacou primeiro no set atual (o próximo set começa com o outro time). */
+    val setFirstServer: Team? = null,
 ) : ScoreState {
     val isDecidingSet: Boolean
         get() = setsWon.one == rules.setsToWin - 1 && setsWon.two == rules.setsToWin - 1
@@ -48,7 +52,8 @@ data class PickleballState(
 }
 
 class PickleballEngine(override val rules: PickleballRules) : ScoringEngine {
-    override fun initialState(): ScoreState = PickleballState(rules)
+    override fun initialState(firstServer: Team?): ScoreState =
+        PickleballState(rules, server = firstServer, setFirstServer = firstServer)
 
     override fun addPoint(state: ScoreState, team: Team): Transition {
         val s = state as PickleballState
@@ -65,8 +70,9 @@ class PickleballEngine(override val rules: PickleballRules) : ScoringEngine {
             events += ScoreEvent.SetWon(team, setScore, setsWon, completed.size)
             val winner = if (setsWon[team] >= rules.setsToWin) team else null
             if (winner != null) events += ScoreEvent.MatchWon(winner, setsWon, completed)
+            val nextFirst = s.setFirstServer?.other
             return Transition(
-                PickleballState(rules, TeamPair.of(0), setsWon, completed, winner, sideSwitchAnnounced = false),
+                PickleballState(rules, TeamPair.of(0), setsWon, completed, winner, false, nextFirst, nextFirst),
                 events,
             )
         }
@@ -76,6 +82,7 @@ class PickleballEngine(override val rules: PickleballRules) : ScoringEngine {
             announced = true
             events += ScoreEvent.SideSwitch(s.currentSetNumber)
         }
-        return Transition(s.copy(points = points, sideSwitchAnnounced = announced), events)
+        val server = if (s.server != null) team else null
+        return Transition(s.copy(points = points, sideSwitchAnnounced = announced, server = server), events)
     }
 }

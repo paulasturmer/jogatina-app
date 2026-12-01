@@ -5,11 +5,15 @@ package com.jogatina.domain
  * é sempre o resultado de reaplicar essa sequência no motor. Isso dá uma pilha de
  * desfazer ilimitada e torna a persistência trivial (regras + lista de pontos).
  */
-class Match(val rules: MatchRules, initialPoints: List<Team> = emptyList()) {
+class Match(val rules: MatchRules, initialPoints: List<Team> = emptyList(), firstServer: Team? = null) {
     private val engine: ScoringEngine = ScoringEngines.forRules(rules)
     private val history = mutableListOf<Team>()
 
-    var state: ScoreState = engine.initialState()
+    /** Quem sacou o primeiro ponto da partida (escolhido pelo usuário no início). */
+    var firstServer: Team? = firstServer
+        private set
+
+    var state: ScoreState = engine.initialState(firstServer)
         private set
 
     init {
@@ -48,13 +52,21 @@ class Match(val rules: MatchRules, initialPoints: List<Team> = emptyList()) {
         return true
     }
 
+    /** Define (ou corrige) quem sacou primeiro; o saque de todos os pontos é recalculado. */
+    fun setFirstServer(team: Team) {
+        firstServer = team
+        replay()
+    }
+
+    /** Zera o placar. O saque inicial volta a ser perguntado. */
     fun reset() {
         history.clear()
-        state = engine.initialState()
+        firstServer = null
+        state = engine.initialState(null)
     }
 
     private fun replay() {
-        var s = engine.initialState()
+        var s = engine.initialState(firstServer)
         for (team in history) s = engine.addPoint(s, team).state
         state = s
     }

@@ -31,6 +31,12 @@ class GameSession(val match: Match) {
 
     val state: ScoreState get() = match.state
 
+    /** Define quem saca primeiro (escolha do usuário no início da partida). */
+    fun setFirstServer(team: Team, names: TeamPair<String>): List<Feedback> {
+        match.setFirstServer(team)
+        return listOf(Feedback.Speak("Saque: ${names[team]}."))
+    }
+
     fun handle(command: GameCommand, names: TeamPair<String>): CommandResult = when (command) {
         is GameCommand.AddPoint -> {
             val events = match.addPoint(command.team)

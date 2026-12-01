@@ -3,21 +3,27 @@ package com.jogatina.domain
 /** Gera os textos falados (pt-BR) do placar. */
 object ScoreAnnouncer {
 
-    fun score(state: ScoreState, names: TeamPair<String>): String = when (state) {
-        is BeachTennisState -> beachTennisScore(state, names)
-        else -> "${names.one}, ${state.pointLabel(Team.ONE)}. ${names.two}, ${state.pointLabel(Team.TWO)}."
+    /**
+     * Placar falado só com os números, na ordem de quem saca e depois de quem recebe
+     * (ex.: "15, 30."). Sem saque definido, usa Time 1 e depois Time 2.
+     */
+    fun score(state: ScoreState, names: TeamPair<String>): String {
+        val first = state.server ?: Team.ONE
+        val second = first.other
+        return when (state) {
+            is BeachTennisState -> beachTennisScore(state, names, first, second)
+            else -> "${state.pointLabel(first)}, ${state.pointLabel(second)}."
+        }
     }
 
-    private fun beachTennisScore(s: BeachTennisState, names: TeamPair<String>): String {
-        if (s.isTiebreak) {
-            return "Tie-break. ${names.one}, ${s.points.one}. ${names.two}, ${s.points.two}."
-        }
+    private fun beachTennisScore(s: BeachTennisState, names: TeamPair<String>, first: Team, second: Team): String {
+        if (s.isTiebreak) return "Tie-break. ${s.points[first]}, ${s.points[second]}."
         val adv = s.advantage
         return when {
             s.isDeuce -> if (s.rules.deuceMode == DeuceMode.GOLDEN_POINT) "Quarenta iguais. Ponto de ouro." else "Iguais."
             adv != null -> "Vantagem ${names[adv]}."
             s.points.one == s.points.two -> "${spoken(s.pointLabel(Team.ONE))} iguais."
-            else -> "${names.one}, ${spoken(s.pointLabel(Team.ONE))}. ${names.two}, ${spoken(s.pointLabel(Team.TWO))}."
+            else -> "${spoken(s.pointLabel(first))}, ${spoken(s.pointLabel(second))}."
         }
     }
 

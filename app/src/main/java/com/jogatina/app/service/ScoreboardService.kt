@@ -124,7 +124,9 @@ class ScoreboardService : Service() {
             "Jogatina"
         } else {
             val (l, r) = order
-            "${s.name(l)}  ${score.pointLabel(l)} × ${score.pointLabel(r)}  ${s.name(r)}"
+            // ● marca quem está sacando.
+            fun tag(t: Team) = if (score.server == t) "● " else ""
+            "${tag(l)}${s.name(l)}  ${score.pointLabel(l)} × ${score.pointLabel(r)}  ${s.name(r)}${if (score.server == r) " ●" else ""}"
         }
         val text = buildString {
             if (score != null) {

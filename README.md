@@ -6,8 +6,11 @@ App Android nativo (Kotlin + Jetpack Compose) de placar para **pickleball** e **
 
 ## Funcionalidades
 
-- **Pickleball (rally scoring):** todo rally vale ponto, sem controle de saque. Sets de 11, 15 ou 21 pontos com diferença mínima de 2 e sem teto (21-20 continua, 23-21 fecha). Partidas de 1, 3 ou 5 sets. No set decisivo há aviso opcional de troca de lado na metade do alvo (11, 8 ou 6 pontos), com som e aviso na tela.
-- **Beach tennis:** pontos 0/15/30/40/game, com **vantagem** ou **ponto de ouro**. Sets de 6 games com diferença de 2 e tie-break em 6-6 (até 7, com diferença de 2). Partidas de 1, 3 ou 5 sets.
+- **Beach tennis (esporte principal):** pontos 0/15/30/40/game, com **vantagem** ou **ponto de ouro**. Sets de 6 games com diferença de 2 e tie-break em 6-6 (até 7, com diferença de 2). Partidas de 1, 3 ou 5 sets.
+- **Pickleball (rally scoring):** todo rally vale ponto. Sets de 11, 15 ou 21 pontos com diferença mínima de 2 e sem teto (21-20 continua, 23-21 fecha). Partidas de 1, 3 ou 5 sets. No set decisivo há aviso opcional de troca de lado na metade do alvo (11, 8 ou 6 pontos), com som e aviso na tela.
+- **Saque:** no início da partida o app pergunta quem saca. Depois o saque é controlado sozinho e aparece no chip **SAQUE** e com ● na notificação. Tocar no chip permite corrigir quem começou.
+  - Beach tennis: alterna a cada game. No tie-break, o primeiro ponto é de um time e depois alterna a cada 2 pontos. Quem começou o tie-break recebe o primeiro game do set seguinte.
+  - Pickleball (rally scoring): saca quem venceu o rally. A cada set, começa o time que recebeu no set anterior.
 - **Placar grande:** pontos, games, sets ganhos e histórico dos sets anteriores. Funciona em retrato e paisagem.
 - **Botões:** +1 por time (tocar em qualquer parte da metade também marca), −1 (desfaz o último ponto *daquele* time), **Desfazer último** (pilha ilimitada) e **Reiniciar**.
 - **Nomes dos times:** "Time 1" e "Time 2" por padrão. Toque no nome, na tela inicial ou no placar, para renomear. O nome fica salvo e aparece no placar, na notificação e na fala.
@@ -19,7 +22,7 @@ App Android nativo (Kotlin + Jetpack Compose) de placar para **pickleball** e **
   - Depois do som, a fala anuncia o resultado, por exemplo *"Set para Time 1, 21 a 18. Sets: 1 a 0."*
   - Desfazer não toca som. Se o ponto final de um set for desfeito e marcado de novo, o som toca de novo.
 - **Mudo:** o botão 🔊/🔇 na pílula central do placar silencia todos os sons e a fala. A vibração segue a configuração própria.
-- **Fala (TextToSpeech pt-BR):** anuncia o placar depois de cada ponto. Pode ser desligada.
+- **Fala (TextToSpeech pt-BR):** depois de cada ponto, fala só os números, primeiro de quem saca e depois de quem recebe (ex.: "15, 30"). Fins de game e de set são anunciados com o nome do time. Pode ser desligada.
 - **Tela sempre acesa** no placar. O placar também aparece sobre a tela de bloqueio.
 - **Serviço em primeiro plano:** durante a partida, uma notificação mostra o placar com os botões **+1 Time 1**, **+1 Time 2** e **Desfazer**. O app continua funcionando (som, fala e tags) com o celular no bolso e a tela bloqueada.
 - **Estado salvo:** se o sistema fechar o app, a partida volta exatamente de onde parou.

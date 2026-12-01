@@ -27,8 +27,8 @@ data class SetScore(val one: Int, val two: Int, val tiebreak: TeamPair<Int>? = n
 }
 
 enum class Sport(val displayName: String) {
-    PICKLEBALL("Pickleball"),
     BEACH_TENNIS("Beach tennis"),
+    PICKLEBALL("Pickleball"),
 }
 
 /** Regras configuráveis de uma partida. Cada esporte tem a sua implementação. */
@@ -55,6 +55,9 @@ interface ScoreState {
 
     /** Situação especial (ex.: "Tie-break", "Iguais", "Set decisivo"), ou null. */
     val statusLabel: String?
+
+    /** Time que saca o próximo ponto, ou null se o saque inicial ainda não foi escolhido. */
+    val server: Team?
 }
 
 /** Eventos produzidos ao marcar um ponto. Desfazer nunca produz eventos. */
@@ -76,7 +79,8 @@ data class Transition(val state: ScoreState, val events: List<ScoreEvent>)
  */
 interface ScoringEngine {
     val rules: MatchRules
-    fun initialState(): ScoreState
+    /** Estado inicial. [firstServer] é quem saca primeiro (null = ainda não escolhido). */
+    fun initialState(firstServer: Team? = null): ScoreState
     /** Marca um ponto para [team]. Se a partida já terminou, devolve o mesmo estado sem eventos. */
     fun addPoint(state: ScoreState, team: Team): Transition
 }

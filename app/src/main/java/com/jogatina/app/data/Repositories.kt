@@ -133,17 +133,19 @@ class SettingsRepository(context: Context) {
 }
 
 /** Partida salva: regras + sequência de pontos. Basta isso para reconstruir tudo. */
-data class SavedGame(val rules: MatchRules, val points: List<Team>)
+data class SavedGame(val rules: MatchRules, val points: List<Team>, val firstServer: Team? = null)
 
 class GameRepository(context: Context) {
     private val store = context.applicationContext.gameStore
     private val rulesKey = stringPreferencesKey("rules")
     private val pointsKey = stringPreferencesKey("points")
+    private val serverKey = stringPreferencesKey("first_server")
 
     suspend fun load(): SavedGame? {
         val p = store.data.first()
         val rules = p[rulesKey]?.let(RulesCodec::decodeRules) ?: return null
-        return SavedGame(rules, RulesCodec.decodePoints(p[pointsKey].orEmpty()))
+        val server = RulesCodec.decodePoints(p[serverKey].orEmpty()).firstOrNull()
+        return SavedGame(rules, RulesCodec.decodePoints(p[pointsKey].orEmpty()), server)
     }
 
     suspend fun save(game: SavedGame?) {
@@ -151,9 +153,11 @@ class GameRepository(context: Context) {
             if (game == null) {
                 p.remove(rulesKey)
                 p.remove(pointsKey)
+                p.remove(serverKey)
             } else {
                 p[rulesKey] = RulesCodec.encodeRules(game.rules)
                 p[pointsKey] = RulesCodec.encodePoints(game.points)
+                if (game.firstServer != null) p[serverKey] = RulesCodec.encodePoints(listOf(game.firstServer)) else p.remove(serverKey)
             }
         }
     }

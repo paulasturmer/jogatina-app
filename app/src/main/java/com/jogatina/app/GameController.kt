@@ -57,7 +57,7 @@ class GameController(
 ) : InputSink {
 
     private val lock = Any()
-    private var session: GameSession? = savedGame?.let { GameSession(Match(it.rules, it.points)) }
+    private var session: GameSession? = savedGame?.let { GameSession(Match(it.rules, it.points, it.firstServer)) }
     private val persistDispatcher = Dispatchers.IO.limitedParallelism(1)
     private var bannerSeq = 0L
 
@@ -105,6 +105,17 @@ class GameController(
 
     fun onTagEvent(event: TagEvent, source: String) = submit(event.toCommand(), source)
 
+    /** Escolha (ou correção) de quem saca primeiro. Não entra na pilha de desfazer. */
+    fun setFirstServer(team: Team) {
+        val settingsNow = settings
+        val fb = synchronized(lock) {
+            val s = session ?: return
+            s.setFirstServer(team, settingsNow.names).also { publish(source = null) }
+        }
+        persist()
+        feedback.play(fb, settingsNow)
+    }
+
     override fun submit(command: GameCommand, source: String) {
         val settingsNow = settings
         val result = synchronized(lock) {
@@ -132,7 +143,7 @@ class GameController(
     }
 
     private fun persist() {
-        val saved = synchronized(lock) { session?.let { SavedGame(it.match.rules, it.match.points) } }
+        val saved = synchronized(lock) { session?.let { SavedGame(it.match.rules, it.match.points, it.match.firstServer) } }
         scope.launch(persistDispatcher) { gameRepository.save(saved) }
     }
 

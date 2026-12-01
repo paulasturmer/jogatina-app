@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -90,6 +91,7 @@ fun ScoreScreen(
     var renaming by remember { mutableStateOf<Team?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
+    var fixServe by remember { mutableStateOf(false) }
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     val setNumber = score.currentSetNumber.coerceAtMost(state.rules?.bestOf ?: 1)
 
@@ -105,6 +107,8 @@ fun ScoreScreen(
                         score = score,
                         landscape = landscape,
                         isLeft = index == 0,
+                        serving = score.server == team,
+                        onServeChip = { fixServe = true },
                         canUndo = team in state.canUndoTeam,
                         onAdd = { screenInput.addPoint(team) },
                         onUndo = { screenInput.undoTeam(team) },
@@ -173,6 +177,10 @@ fun ScoreScreen(
                 }
             }
 
+            if (score.server == null && score.winner == null) {
+                ServePicker(order = order, settings = s, onPick = controller::setFirstServer)
+            }
+
             score.winner?.let { winner ->
                 WinnerOverlay(
                     name = s.name(winner),
@@ -207,6 +215,21 @@ fun ScoreScreen(
                     TextButton(onClick = { confirmReset = false }) { Text("Cancelar") }
                 }
             },
+        )
+    }
+    if (fixServe) {
+        AlertDialog(
+            onDismissRequest = { fixServe = false },
+            title = { Text("Quem começou sacando?") },
+            text = { Text("O saque de todos os pontos é recalculado a partir desta escolha.") },
+            confirmButton = {
+                Row {
+                    Team.entries.forEach { t ->
+                        TextButton(onClick = { fixServe = false; controller.setFirstServer(t) }) { Text(s.name(t)) }
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { fixServe = false }) { Text("Cancelar") } },
         )
     }
     if (confirmEnd) {
@@ -280,24 +303,22 @@ private fun ActionHub(
         contentColor = Color(0xFF14171C),
     ) {
         Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            HubButton("↶", "Desfazer último ponto", enabled = canUndo, onClick = onUndo)
-            HubButton("⇄", "Inverter lados", onClick = onSwap)
-            HubButton(if (muted) "🔇" else "🔊", if (muted) "Ativar som" else "Mudo", onClick = onMute, fontSize = 20)
-            IconButton(onClick = onReset, modifier = Modifier.size(52.dp).semantics { contentDescription = "Reiniciar" }) {
-                Icon(Icons.Filled.Refresh, null)
-            }
+            HubButton(JogatinaIcons.Undo, "Desfazer último ponto", enabled = canUndo, onClick = onUndo)
+            HubButton(JogatinaIcons.SwapHoriz, "Inverter lados", onClick = onSwap)
+            HubButton(if (muted) JogatinaIcons.VolumeOff else JogatinaIcons.VolumeUp, if (muted) "Ativar som" else "Mudo", onClick = onMute)
+            HubButton(Icons.Filled.Refresh, "Reiniciar", onClick = onReset)
         }
     }
 }
 
 @Composable
-private fun HubButton(glyph: String, description: String, enabled: Boolean = true, fontSize: Int = 26, onClick: () -> Unit) {
+private fun HubButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(52.dp).semantics { contentDescription = description },
     ) {
-        Text(glyph, fontSize = fontSize.sp, fontWeight = FontWeight.Bold, color = if (enabled) Color(0xFF14171C) else Color(0xFFB8BDC7))
+        Icon(icon, contentDescription = null, tint = if (enabled) Color(0xFF14171C) else Color(0xFFB8BDC7), modifier = Modifier.size(26.dp))
     }
 }
 
@@ -309,6 +330,8 @@ private fun TeamHalf(
     score: ScoreState,
     landscape: Boolean,
     isLeft: Boolean,
+    serving: Boolean,
+    onServeChip: () -> Unit,
     canUndo: Boolean,
     onAdd: () -> Unit,
     onUndo: () -> Unit,
@@ -318,7 +341,7 @@ private fun TeamHalf(
     val fg = contentOn(color)
     val name = settings.name(team)
     // Deixa espaço para a pílula central no lado interno de cada metade.
-    val innerPad = if (isLeft) Modifier.padding(end = 34.dp) else Modifier.padding(start = 34.dp)
+    val innerPad = if (isLeft) Modifier.padding(end = 28.dp) else Modifier.padding(start = 28.dp)
     Column(
         modifier
             .background(color)
@@ -327,7 +350,7 @@ private fun TeamHalf(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(top = if (landscape) 56.dp else 84.dp, bottom = 14.dp)
             .then(innerPad)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
@@ -346,6 +369,8 @@ private fun TeamHalf(
             Spacer(Modifier.width(6.dp))
             Icon(Icons.Filled.Edit, contentDescription = "Renomear", tint = fg.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
         }
+        Spacer(Modifier.height(6.dp))
+        ServeChip(visible = serving, fg = fg, onClick = onServeChip)
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val label = score.pointLabel(team)
@@ -355,28 +380,39 @@ private fun TeamHalf(
             Text(label, color = fg, fontSize = fontSize, lineHeight = fontSize, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatChip("Sets", score.setsWon[team].toString(), fg)
-            score.games?.let { StatChip("Games", it[team].toString(), fg) }
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            // Metade estreita (retrato): chips empilhados.
+            if (maxWidth < 240.dp) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    score.games?.let { StatChip("Games", it[team].toString(), fg) }
+                    StatChip("Sets", score.setsWon[team].toString(), fg)
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatChip("Sets", score.setsWon[team].toString(), fg)
+                    score.games?.let { StatChip("Games", it[team].toString(), fg) }
+                }
+            }
         }
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().widthIn(max = 420.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().widthIn(max = 420.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .size(56.dp)
+                    .size(52.dp)
                     .clip(CircleShape)
                     .background(fg.copy(alpha = if (canUndo) 0.16f else 0.06f))
                     .clickable(enabled = canUndo, onClick = onUndo)
                     .semantics { contentDescription = "Desfazer ponto de $name" },
                 contentAlignment = Alignment.Center,
-            ) { Text("−1", color = fg.copy(alpha = if (canUndo) 1f else 0.4f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text("−1", color = fg.copy(alpha = if (canUndo) 1f else 0.4f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) }
             Button(
                 onClick = onAdd,
-                modifier = Modifier.weight(1f).height(56.dp),
-                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = fg.copy(alpha = 0.22f), contentColor = fg),
                 elevation = null,
-            ) { Text("+1", fontSize = 26.sp, fontWeight = FontWeight.Bold) }
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            ) { Text("+1", fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -387,9 +423,9 @@ private fun StatChip(label: String, value: String, fg: Color) {
         Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.16f)).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label.uppercase(), color = fg.copy(alpha = 0.8f), fontSize = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold)
+        Text(label.uppercase(), color = fg.copy(alpha = 0.8f), fontSize = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         Spacer(Modifier.width(8.dp))
-        Text(value, color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -464,6 +500,59 @@ private fun WinnerOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                     TextButton(onClick = onUndo) { Text("Desfazer último ponto") }
                     TextButton(onClick = onEnd) { Text("Encerrar") }
+                }
+            }
+        }
+    }
+}
+
+/** Indicador de saque (bolinha + "SAQUE"). Ocupa o mesmo espaço quando invisível, para não pular o layout. */
+@Composable
+private fun ServeChip(visible: Boolean, fg: Color, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .alpha(if (visible) 1f else 0f)
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.18f))
+            .clickable(enabled = visible, onClick = onClick)
+            .semantics { if (visible) contentDescription = "Sacando. Toque para corrigir o saque inicial" }
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFD9E84A)))
+        Spacer(Modifier.width(8.dp))
+        Text("SAQUE", color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Início da partida: escolher quem começa sacando. */
+@Composable
+private fun ServePicker(order: List<Team>, settings: AppSettings, onPick: (Team) -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = {}),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(24.dp).widthIn(max = 520.dp)) {
+            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFFD9E84A)))
+                Spacer(Modifier.height(12.dp))
+                Text("Quem começa sacando?", fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(
+                    "Depois o saque troca sozinho.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    order.forEach { team ->
+                        val c = teamColor(settings.color(team))
+                        Button(
+                            onClick = { onPick(team) },
+                            modifier = Modifier.weight(1f).height(64.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = c, contentColor = contentOn(c)),
+                        ) { Text(settings.name(team), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
                 }
             }
         }

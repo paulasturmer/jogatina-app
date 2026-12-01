@@ -59,7 +59,7 @@ data class AppSettings(
     val vibrationEnabled: Boolean = true,
     val debugMode: Boolean = false,
     // Últimas regras usadas na tela inicial.
-    val lastSport: Sport = Sport.PICKLEBALL,
+    val lastSport: Sport = Sport.BEACH_TENNIS,
     val pickleballPoints: Int = 21,
     val pickleballBestOf: Int = 3,
     val pickleballSideSwitch: Boolean = true,

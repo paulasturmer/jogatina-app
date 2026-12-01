@@ -38,6 +38,10 @@ data class BeachTennisState(
     override val completedSets: List<SetScore> = emptyList(),
     override val winner: Team? = null,
     val isTiebreak: Boolean = false,
+    /** Saque alterna a cada game; no tie-break, 1 ponto e depois a cada 2. */
+    override val server: Team? = null,
+    /** Quem sacou o primeiro ponto do tie-break (recebe o primeiro game do set seguinte). */
+    val tiebreakFirstServer: Team? = null,
 ) : ScoreState {
 
     val isDeuce: Boolean get() = !isTiebreak && points.one >= 3 && points.one == points.two
@@ -68,7 +72,7 @@ data class BeachTennisState(
 }
 
 class BeachTennisEngine(override val rules: BeachTennisRules) : ScoringEngine {
-    override fun initialState(): ScoreState = BeachTennisState(rules)
+    override fun initialState(firstServer: Team?): ScoreState = BeachTennisState(rules, server = firstServer)
 
     override fun addPoint(state: ScoreState, team: Team): Transition {
         val s = state as BeachTennisState
@@ -81,9 +85,11 @@ class BeachTennisEngine(override val rules: BeachTennisRules) : ScoringEngine {
             if (points[team] >= rules.tiebreakPoints && lead >= 2) {
                 val games = s.games.increment(team)
                 events += ScoreEvent.GameWon(team, games)
-                return finishSet(s, team, SetScore(games.one, games.two, tiebreak = points), events)
+                // Quem começou sacando o tie-break recebe o primeiro game do próximo set.
+                return finishSet(s, team, SetScore(games.one, games.two, tiebreak = points), events, s.tiebreakFirstServer?.other)
             }
-            return Transition(s.copy(points = points), events)
+            val next = s.tiebreakFirstServer?.let { tiebreakServer(it, points.one + points.two) }
+            return Transition(s.copy(points = points, server = next), events)
         }
 
         val gameWon = points[team] >= 4 && (lead >= 2 || rules.deuceMode == DeuceMode.GOLDEN_POINT)
@@ -91,20 +97,32 @@ class BeachTennisEngine(override val rules: BeachTennisRules) : ScoringEngine {
 
         val games = s.games.increment(team)
         events += ScoreEvent.GameWon(team, games)
+        val nextServer = s.server?.other
         val gameLead = games[team] - games[team.other]
         if (games[team] >= rules.gamesPerSet && gameLead >= 2) {
-            return finishSet(s, team, SetScore(games.one, games.two), events)
+            return finishSet(s, team, SetScore(games.one, games.two), events, nextServer)
         }
         val tiebreak = games.one == rules.gamesPerSet && games.two == rules.gamesPerSet
         if (tiebreak) events += ScoreEvent.TiebreakStarted(s.currentSetNumber)
-        return Transition(s.copy(points = TeamPair.of(0), games = games, isTiebreak = tiebreak), events)
+        return Transition(
+            s.copy(
+                points = TeamPair.of(0), games = games, isTiebreak = tiebreak, server = nextServer,
+                tiebreakFirstServer = if (tiebreak) nextServer else null,
+            ),
+            events,
+        )
     }
+
+    /** Saque no tie-break: o primeiro ponto é de [first]; depois alterna a cada 2 pontos. */
+    private fun tiebreakServer(first: Team, pointsPlayed: Int): Team =
+        if (((pointsPlayed + 1) / 2) % 2 == 0) first else first.other
 
     private fun finishSet(
         s: BeachTennisState,
         team: Team,
         setScore: SetScore,
         events: MutableList<ScoreEvent>,
+        nextServer: Team?,
     ): Transition {
         val setsWon = s.setsWon.increment(team)
         val completed = s.completedSets + setScore
@@ -112,7 +130,7 @@ class BeachTennisEngine(override val rules: BeachTennisRules) : ScoringEngine {
         val winner = if (setsWon[team] >= rules.setsToWin) team else null
         if (winner != null) events += ScoreEvent.MatchWon(winner, setsWon, completed)
         return Transition(
-            BeachTennisState(rules, TeamPair.of(0), TeamPair.of(0), setsWon, completed, winner, isTiebreak = false),
+            BeachTennisState(rules, TeamPair.of(0), TeamPair.of(0), setsWon, completed, winner, false, nextServer, null),
             events,
         )
     }

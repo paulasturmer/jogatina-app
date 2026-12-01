@@ -8,6 +8,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -89,7 +91,7 @@ class ScreenshotTest {
             repeat(3) { add(Team.ONE); add(Team.TWO) }; add(Team.ONE)
         }
         val c = controller(
-            SavedGame(BeachTennisRules(), points),
+            SavedGame(BeachTennisRules(), points, Team.ONE),
             AppSettings(team1Name = "Ana e Bia", team2Name = "Caio e Davi", debugMode = true),
         )
         scoreScreen(c)
@@ -100,7 +102,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun pickleballRetratoInvertidoComHistorico() {
         val points = List(21) { Team.ONE } + List(21) { Team.TWO } + List(11) { Team.TWO } + List(9) { Team.ONE }
-        val c = controller(SavedGame(PickleballRules(21), points), AppSettings(sidesInverted = true, debugMode = true))
+        val c = controller(SavedGame(PickleballRules(21), points, Team.ONE), AppSettings(sidesInverted = true, debugMode = true))
         scoreScreen(c)
         save("placar_pickleball_retrato_invertido")
         // Simulação da Tag 1 (clique) marca ponto para o Time 1 mesmo com lados invertidos.
@@ -125,7 +127,7 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
     fun vitoria() {
-        val c = controller(SavedGame(PickleballRules(11, bestOf = 1), List(11) { Team.TWO }))
+        val c = controller(SavedGame(PickleballRules(11, bestOf = 1), List(11) { Team.TWO }, Team.ONE))
         scoreScreen(c)
         save("placar_vitoria")
     }
@@ -164,4 +166,30 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun configuracoesEscuro() = settingsScreen(ThemeMode.DARK, "configuracoes_escuro")
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun beachTennisRetratoComSaque() {
+        // Mesmo cenário do print do Galaxy: retrato, Time 2 com 1 game.
+        val points = List(4) { Team.TWO } + listOf(Team.ONE, Team.ONE, Team.TWO)
+        val c = controller(SavedGame(BeachTennisRules(), points, Team.TWO))
+        scoreScreen(c)
+        save("placar_beach_tennis_retrato_saque")
+        // Time 2 sacou o 1º game; agora saca o Time 1.
+        assertEquals(Team.ONE, c.state.value.score!!.server)
+        compose.onNodeWithContentDescription("Sacando. Toque para corrigir o saque inicial").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun escolhaDoSaqueNoInicio() {
+        val c = controller(SavedGame(BeachTennisRules(), emptyList()))
+        scoreScreen(c)
+        save("escolha_do_saque")
+        compose.onNodeWithText("Quem começa sacando?").assertExists()
+        compose.onAllNodesWithText("Time 2").onLast().performClick()
+        compose.waitForIdle()
+        assertEquals(Team.TWO, c.state.value.score!!.server)
+        compose.onNodeWithText("Quem começa sacando?").assertDoesNotExist()
+    }
 }
