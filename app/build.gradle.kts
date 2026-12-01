@@ -22,13 +22,16 @@ android {
 
     // Chave de upload da Play Store: lida de variáveis de ambiente (secrets do GitHub Actions).
     val uploadKeystore = providers.environmentVariable("JOGATINA_KEYSTORE").orNull
+    val uploadStorePassword = providers.environmentVariable("JOGATINA_KEYSTORE_PASSWORD").orNull
+    val uploadKeyAlias = providers.environmentVariable("JOGATINA_KEY_ALIAS").orNull
+    val uploadKeyPassword = providers.environmentVariable("JOGATINA_KEY_PASSWORD").orNull
     signingConfigs {
-        if (uploadKeystore != null) {
+        if (uploadKeystore != null && uploadStorePassword != null && uploadKeyAlias != null && uploadKeyPassword != null) {
             create("upload") {
                 storeFile = file(uploadKeystore)
-                storePassword = providers.environmentVariable("JOGATINA_KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("JOGATINA_KEY_ALIAS").get()
-                keyPassword = providers.environmentVariable("JOGATINA_KEY_PASSWORD").get()
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
             }
         }
     }

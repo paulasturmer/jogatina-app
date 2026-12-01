@@ -23,6 +23,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[play-interno]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      JOGATINA_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+      JOGATINA_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+      JOGATINA_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
 
@@ -72,7 +76,7 @@ jobs:
 
       - name: Relatórios de teste
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: relatorios-de-teste
           path: |
@@ -86,6 +90,7 @@ jobs:
           JOGATINA_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
+          if [ -z "$JOGATINA_KEYSTORE" ]; then echo "::error::Chave de upload não preparada."; exit 1; fi
           if ! ./gradlew :app:bundleRelease --no-daemon --console=plain \
               -PjogatinaVersionCode=${{ github.run_number }} \
               -PjogatinaVersionName=1.0.${{ github.run_number }} 2>&1 | tee "$RUNNER_TEMP/bundle.log"; then
@@ -95,7 +100,7 @@ jobs:
           fi
 
       - name: Guardar AAB
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: jogatina-${{ github.run_number }}-aab
           path: app/build/outputs/bundle/release/app-release.aab
