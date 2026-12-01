@@ -64,14 +64,11 @@ fun SmartThingsScreen(state: GameUiState, controller: GameController, onBack: ()
     var listMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("‹ Voltar") }
-                Text("SmartThings / SmartTag2", style = MaterialTheme.typography.headlineSmall)
-            }
+            ScreenHeader("SmartThings / SmartTag2", onBack)
             Text(
                 "A SmartTag2 não envia o botão por Bluetooth para outros apps. O clique e o “segurar” " +
                     "só chegam via automação no app SmartThings. Veja o passo a passo no README.",

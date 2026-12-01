@@ -11,7 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -28,7 +27,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jogatina.app.container
 import com.jogatina.app.service.ScoreboardService
-import com.jogatina.app.ui.theme.Background
+import com.jogatina.app.ui.theme.isDark
+import android.graphics.Color as AndroidColor
+import androidx.activity.SystemBarStyle
 import com.jogatina.app.ui.theme.JogatinaTheme
 
 enum class Screen { SETUP, SCORE, SETTINGS, SMARTTHINGS }
@@ -37,7 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { JogatinaTheme { AppRoot(this) } }
+        setContent { AppRoot(this) }
     }
 
     /** Tela sempre acesa e visível sobre a tela de bloqueio enquanto o placar está aberto. */
@@ -85,7 +86,18 @@ private fun AppRoot(activity: MainActivity) {
         screen = Screen.SETTINGS
     }
 
-    Box(Modifier.fillMaxSize().background(Background).safeDrawingPadding()) {
+    // Ícones da barra de status: claros sobre o placar colorido e no tema escuro.
+    val dark = isDark(state.settings.themeMode)
+    val lightIcons = dark || onScore
+    LaunchedEffect(lightIcons) {
+        val style = if (lightIcons) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
+    JogatinaTheme(state.settings.themeMode) {
+    // O placar ocupa a tela toda; as demais telas respeitam as barras do sistema.
+    Box(Modifier.fillMaxSize().then(if (onScore) Modifier else Modifier.safeDrawingPadding())) {
         when (screen) {
             Screen.SETUP -> SetupScreen(
                 state = state,
@@ -120,5 +132,6 @@ private fun AppRoot(activity: MainActivity) {
                 SmartThingsScreen(state = state, controller = controller, onBack = { screen = Screen.SETTINGS })
             }
         }
+    }
     }
 }

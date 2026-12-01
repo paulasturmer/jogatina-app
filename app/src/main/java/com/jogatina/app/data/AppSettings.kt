@@ -8,6 +8,19 @@ import com.jogatina.domain.Sport
 import com.jogatina.domain.Team
 import com.jogatina.domain.TeamPair
 
+enum class ThemeMode(val displayName: String) { SYSTEM("Sistema"), LIGHT("Claro"), DARK("Escuro") }
+
+/** Paleta de cores dos times (ARGB). As duas primeiras são os padrões do Time 1 e do Time 2. */
+object TeamPalette {
+    val colors: List<Long> = listOf(
+        0xFF3A5BD9, 0xFFE2574C, 0xFF1E9E8F, 0xFF2E9D57,
+        0xFFF2A93B, 0xFF8E44AD, 0xFFD63F7C, 0xFF00A3D9,
+        0xFF5B6B7F, 0xFF8D6E63, 0xFF1F2430, 0xFFB7C93A,
+    )
+    val DEFAULT_TEAM1 = colors[0]
+    val DEFAULT_TEAM2 = colors[1]
+}
+
 enum class SmartThingsMode(val displayName: String) {
     OFF("Desligado"),
     NOTIFICATIONS("Notificações das Rotinas (recomendado)"),
@@ -29,6 +42,9 @@ data class SmartThingsConfig(
 data class AppSettings(
     val team1Name: String = DEFAULT_TEAM1,
     val team2Name: String = DEFAULT_TEAM2,
+    val team1Color: Long = TeamPalette.DEFAULT_TEAM1,
+    val team2Color: Long = TeamPalette.DEFAULT_TEAM2,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Inversão apenas visual: Time 2 à esquerda, Time 1 à direita. */
     val sidesInverted: Boolean = false,
     val autoInvertOnSetEnd: Boolean = false,
@@ -53,6 +69,8 @@ data class AppSettings(
 ) {
     val names: TeamPair<String> get() = TeamPair(team1Name, team2Name)
     fun name(team: Team) = names[team]
+    fun color(team: Team): Long = if (team == Team.ONE) team1Color else team2Color
+    fun withColor(team: Team, argb: Long) = if (team == Team.ONE) copy(team1Color = argb) else copy(team2Color = argb)
 
     /** Times na ordem em que aparecem na tela (esquerda, direita). */
     val displayOrder: List<Team> get() = if (sidesInverted) listOf(Team.TWO, Team.ONE) else listOf(Team.ONE, Team.TWO)

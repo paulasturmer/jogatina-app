@@ -2,11 +2,11 @@ package com.jogatina.app
 
 import android.app.Application
 import android.graphics.Bitmap
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.activity.ComponentActivity
@@ -21,7 +21,9 @@ import com.jogatina.app.input.ScreenInputSource
 import com.jogatina.app.input.SimulatedTagSource
 import com.jogatina.app.ui.ScoreScreen
 import com.jogatina.app.ui.SetupScreen
-import com.jogatina.app.ui.theme.Background
+import com.jogatina.app.ui.SettingsScreen
+import com.jogatina.app.data.ThemeMode
+import com.jogatina.app.feedback.AndroidFeedbackPlayer
 import com.jogatina.app.ui.theme.JogatinaTheme
 import com.jogatina.domain.BeachTennisRules
 import com.jogatina.domain.PickleballRules
@@ -71,7 +73,7 @@ class ScreenshotTest {
         val sim = SimulatedTagSource().also { it.start(c) }
         compose.setContent {
             JogatinaTheme {
-                Box(Modifier.fillMaxSize().background(Background)) {
+                Box(Modifier.fillMaxSize()) {
                     val state = c.state.collectAsState().value
                     ScoreScreen(state, c, screen, sim, onMenu = {}, onSettings = {})
                 }
@@ -109,15 +111,15 @@ class ScreenshotTest {
         compose.waitForIdle()
         assertEquals("10", c.state.value.score!!.pointLabel(Team.TWO))
         // Inverter lados não mexe no placar nem na pilha de desfazer.
-        compose.onNodeWithText("⇄  Inverter lados").performClick()
+        compose.onNodeWithContentDescription("Inverter lados").performClick()
         compose.waitForIdle()
         assertEquals(false, c.state.value.settings.sidesInverted)
         assertEquals("10", c.state.value.score!!.pointLabel(Team.ONE))
         // Botão de mudo no placar.
-        compose.onNodeWithText("🔊").performClick()
+        compose.onNodeWithContentDescription("Mudo").performClick()
         compose.waitForIdle()
         assertEquals(true, c.state.value.settings.muted)
-        compose.onNodeWithText("🔇").assertExists()
+        compose.onNodeWithContentDescription("Ativar som").assertExists()
     }
 
     @Test
@@ -133,12 +135,33 @@ class ScreenshotTest {
     fun telaInicial() {
         val c = controller(null)
         compose.setContent {
-            JogatinaTheme {
-                Box(Modifier.fillMaxSize().background(Background)) {
+            JogatinaTheme(ThemeMode.LIGHT) {
+                Box(Modifier.fillMaxSize()) {
                     SetupScreen(c.state.collectAsState().value, c, {}, {}, {})
                 }
             }
         }
         save("tela_inicial")
     }
+
+    private fun settingsScreen(mode: ThemeMode, name: String) {
+        val c = controller(null, AppSettings(themeMode = mode, team1Name = "Ana e Bia"))
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        compose.setContent {
+            JogatinaTheme(mode) {
+                Box(Modifier.fillMaxSize()) {
+                    SettingsScreen(c.state.collectAsState().value, c, AndroidFeedbackPlayer(ctx), {}, {})
+                }
+            }
+        }
+        save(name)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun configuracoesClaro() = settingsScreen(ThemeMode.LIGHT, "configuracoes_claro")
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun configuracoesEscuro() = settingsScreen(ThemeMode.DARK, "configuracoes_escuro")
 }

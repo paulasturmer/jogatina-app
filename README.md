@@ -1,4 +1,6 @@
-# Jogatina Placar
+# Jogatina
+
+<img src="docs/logo-512.png" width="120" alt="Logo do Jogatina">
 
 App Android nativo (Kotlin + Jetpack Compose) de placar para **pickleball** e **beach tennis**, pensado para celulares Samsung Galaxy e controlável por duas **Galaxy SmartTag2** (uma por time). A interface está em português do Brasil.
 
@@ -7,7 +9,7 @@ App Android nativo (Kotlin + Jetpack Compose) de placar para **pickleball** e **
 - **Pickleball (rally scoring):** todo rally vale ponto, sem controle de saque. Sets de 11, 15 ou 21 pontos com diferença mínima de 2 e sem teto (21-20 continua, 23-21 fecha). Partidas de 1, 3 ou 5 sets. No set decisivo há aviso opcional de troca de lado na metade do alvo (11, 8 ou 6 pontos), com som e aviso na tela.
 - **Beach tennis:** pontos 0/15/30/40/game, com **vantagem** ou **ponto de ouro**. Sets de 6 games com diferença de 2 e tie-break em 6-6 (até 7, com diferença de 2). Partidas de 1, 3 ou 5 sets.
 - **Placar grande:** pontos, games, sets ganhos e histórico dos sets anteriores. Funciona em retrato e paisagem.
-- **Botões:** +1 por time (tocar no número também marca), −1 (desfaz o último ponto *daquele* time), **Desfazer último** (pilha ilimitada) e **Reiniciar**.
+- **Botões:** +1 por time (tocar em qualquer parte da metade também marca), −1 (desfaz o último ponto *daquele* time), **Desfazer último** (pilha ilimitada) e **Reiniciar**.
 - **Nomes dos times:** "Time 1" e "Time 2" por padrão. Toque no nome, na tela inicial ou no placar, para renomear. O nome fica salvo e aparece no placar, na notificação e na fala.
 - **Inverter lados:** troca esquerda/direita só na tela. Não mexe na pontuação, nas tags nem na pilha de desfazer, e a escolha fica salva. Há também a opção *"Inverter lados automaticamente ao fim de cada set"*.
 - **Sons:**
@@ -16,12 +18,27 @@ App Android nativo (Kotlin + Jetpack Compose) de placar para **pickleball** e **
   - uma fanfarra mais longa no fim da partida.
   - Depois do som, a fala anuncia o resultado, por exemplo *"Set para Time 1, 21 a 18. Sets: 1 a 0."*
   - Desfazer não toca som. Se o ponto final de um set for desfeito e marcado de novo, o som toca de novo.
-- **Mudo:** o botão 🔊/🔇 no placar silencia todos os sons e a fala. A vibração segue a configuração própria.
+- **Mudo:** o botão 🔊/🔇 na pílula central do placar silencia todos os sons e a fala. A vibração segue a configuração própria.
 - **Fala (TextToSpeech pt-BR):** anuncia o placar depois de cada ponto. Pode ser desligada.
 - **Tela sempre acesa** no placar. O placar também aparece sobre a tela de bloqueio.
 - **Serviço em primeiro plano:** durante a partida, uma notificação mostra o placar com os botões **+1 Time 1**, **+1 Time 2** e **Desfazer**. O app continua funcionando (som, fala e tags) com o celular no bolso e a tela bloqueada.
 - **Estado salvo:** se o sistema fechar o app, a partida volta exatamente de onde parou.
 - **Modo debug:** os botões "Tag 1 clique", "Tag 1 segurar", "Tag 2 clique" e "Tag 2 segurar" simulam as SmartTags.
+
+## Visual
+
+- **Placar:** metades de cor sólida de ponta a ponta, uma por time, separadas por um filete branco.
+  - Número grande em negrito e nome em peso leve.
+  - Sets e games aparecem em "chips" translúcidos.
+  - Tocar em qualquer parte da metade marca +1.
+- **Pílula de ações na divisa:** desfazer, inverter lados, mudo e reiniciar.
+- **Cor de cada time:** escolha entre 12 cores (amostras circulares) na tela inicial ou nas configurações. Padrão: índigo e coral.
+- **Configurações:** cartões agrupados, com tema **Sistema / Claro / Escuro**.
+- **Logo:** o placar "2 · 1" sobre as cores dos dois times, com a rede e a bolinha. O ícone adaptativo fica em `res/drawable/ic_launcher_*`, também em versão monocromática para ícones temáticos. O original está em `docs/logo.svg`.
+
+<img src="docs/screenshots/placar_beach_tennis_paisagem.png" width="520" alt="Placar em paisagem">
+<img src="docs/screenshots/tela_inicial.png" width="160" alt="Tela inicial">
+<img src="docs/screenshots/configuracoes_escuro.png" width="160" alt="Configurações no tema escuro">
 
 ## Estrutura
 
@@ -78,7 +95,7 @@ Sem computador: copie o APK para o celular, abra pelo app *Meus Arquivos* e perm
 
 **Na primeira partida:**
 - Permita as **notificações** quando o app pedir. É por elas que o placar aparece na tela bloqueada.
-- Vá em *Configurações → Apps → Jogatina Placar → Bateria* e escolha **Sem restrições**. Faça o mesmo com o app **SmartThings** se for usar as tags. Na One UI, isso evita que o sistema "adormeça" o app.
+- Vá em *Configurações → Apps → Jogatina → Bateria* e escolha **Sem restrições**. Faça o mesmo com o app **SmartThings** se for usar as tags. Na One UI, isso evita que o sistema "adormeça" o app.
 
 ## SmartTag2: como funciona e por que desse jeito
 

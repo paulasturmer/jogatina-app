@@ -38,6 +38,9 @@ class SettingsRepository(context: Context) {
         return AppSettings(
             team1Name = p[K.team1] ?: d.team1Name,
             team2Name = p[K.team2] ?: d.team2Name,
+            team1Color = p[K.color1] ?: d.team1Color,
+            team2Color = p[K.color2] ?: d.team2Color,
+            themeMode = p[K.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
             sidesInverted = p[K.inverted] ?: d.sidesInverted,
             autoInvertOnSetEnd = p[K.autoInvert] ?: d.autoInvertOnSetEnd,
             speechEnabled = p[K.speech] ?: d.speechEnabled,
@@ -69,6 +72,9 @@ class SettingsRepository(context: Context) {
     private fun write(p: androidx.datastore.preferences.core.MutablePreferences, s: AppSettings) {
         p[K.team1] = s.team1Name
         p[K.team2] = s.team2Name
+        p[K.color1] = s.team1Color
+        p[K.color2] = s.team2Color
+        p[K.theme] = s.themeMode.name
         p[K.inverted] = s.sidesInverted
         p[K.autoInvert] = s.autoInvertOnSetEnd
         p[K.speech] = s.speechEnabled
@@ -97,6 +103,9 @@ class SettingsRepository(context: Context) {
     private object K {
         val team1 = stringPreferencesKey("team1")
         val team2 = stringPreferencesKey("team2")
+        val color1 = longPreferencesKey("team1_color")
+        val color2 = longPreferencesKey("team2_color")
+        val theme = stringPreferencesKey("theme")
         val inverted = booleanPreferencesKey("sides_inverted")
         val autoInvert = booleanPreferencesKey("auto_invert")
         val speech = booleanPreferencesKey("speech")

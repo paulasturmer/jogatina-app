@@ -121,7 +121,7 @@ class ScoreboardService : Service() {
         val score = state.score
         val order = s.displayOrder
         val title = if (score == null) {
-            "Jogatina Placar"
+            "Jogatina"
         } else {
             val (l, r) = order
             "${s.name(l)}  ${score.pointLabel(l)} × ${score.pointLabel(r)}  ${s.name(r)}"
