@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teste Cego de Vinhos</title>
+<meta name="theme-color" content="#5b1a2b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍷</text></svg>">
+<style>
+:root {
+  --bg: #f7f1ea; --surface: #fffdf9; --surface-2: #f1e8de; --line: #e3d6c8;
+  --ink: #2a1a1f; --muted: #7a6568; --wine: #7b2238; --wine-dark: #5b1a2b; --wine-soft: #f3dde2;
+  --gold: #b8862b; --ok: #2f7a4f; --ok-soft: #dff0e5; --warn: #a8641a; --warn-soft: #fbeed9; --bad: #b3261e; --bad-soft: #fbe2e0;
+  --radius: 14px; --shadow: 0 1px 2px rgba(60,20,30,.06), 0 4px 16px rgba(60,20,30,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1214; --surface: #241a1d; --surface-2: #2e2226; --line: #3d2e33;
+    --ink: #f3e9ea; --muted: #b39fa3; --wine: #d26a84; --wine-dark: #e58aa1; --wine-soft: #3e2028;
+    --gold: #e0b45a; --ok: #6cc68f; --ok-soft: #1f3528; --warn: #e5a456; --warn-soft: #3a2b18; --bad: #ff8a80; --bad-soft: #3d1f1d;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 16px 16px 96px; }
+header.top { display: flex; align-items: center; gap: 10px; margin: 4px 0 18px; }
+header.top h1 { font: 600 1.5rem/1.2 Georgia, "Times New Roman", serif; margin: 0; color: var(--wine-dark); }
+header.top .sub { color: var(--muted); font-size: .9rem; }
+h2 { font: 600 1.15rem/1.3 Georgia, serif; margin: 0 0 12px; color: var(--wine-dark); }
+h3 { font-size: 1rem; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+label.f { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 6px; }
+label.f:first-child { margin-top: 0; }
+input[type=text], input[type=number], input[type=password], select, textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px;
+}
+textarea { min-height: 80px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--wine); outline-offset: 1px; border-color: transparent; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > .grow { flex: 1; min-width: 0; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: inherit; font-weight: 600; border-radius: 10px; padding: 10px 16px; min-height: 44px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none;
+}
+.btn:hover { border-color: var(--wine); }
+.btn.primary { background: var(--wine); border-color: var(--wine); color: #fff; }
+@media (prefers-color-scheme: dark) { .btn.primary { color: #1a1214; } }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--wine); padding: 8px 10px; }
+.btn.danger { color: var(--bad); }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.sm { min-height: 34px; padding: 6px 10px; font-size: .85rem; }
+.err { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: .92rem; }
+.pill { display: inline-block; font-size: .75rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.wine { background: var(--wine-soft); color: var(--wine-dark); }
+
+/* stepper */
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stepper button { width: 48px; height: 48px; font-size: 1.4rem; border: 0; background: var(--surface-2); color: var(--ink); cursor: pointer; }
+.stepper output { min-width: 64px; text-align: center; font-size: 1.3rem; font-weight: 700; }
+
+/* editor de perguntas */
+.qed { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface); }
+.qed.off { opacity: .55; background: transparent; }
+.qed .head { display: flex; gap: 10px; align-items: center; }
+.qed .head input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--wine); flex: none; }
+.qed .title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qed .body { margin-top: 10px; display: grid; gap: 8px; }
+.qed .tools { display: flex; gap: 2px; flex: none; }
+.qed .tools button { width: 34px; height: 34px; border: 0; background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; font-size: 1rem; }
+.qed .tools button:hover { background: var(--surface-2); color: var(--ink); }
+.check { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.check input { width: 18px; height: 18px; accent-color: var(--wine); }
+
+/* avaliação */
+.letters { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; margin: 0 -2px 6px; scrollbar-width: thin; }
+.letters button {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; font: 700 1.1rem Georgia, serif;
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; position: relative;
+}
+.letters button.partial { border-color: var(--warn); }
+.letters button.done { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.letters button.cur { background: var(--wine); border-color: var(--wine); color: #fff; }
+.letters button.review { width: auto; border-radius: 23px; padding: 0 14px; font: 600 .9rem system-ui, sans-serif; }
+.wine-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.wine-badge { width: 64px; height: 64px; border-radius: 50%; background: var(--wine); color: #fff; font: 700 2rem/64px Georgia, serif; text-align: center; flex: none; }
+@media (prefers-color-scheme: dark) { .wine-badge { color: #1a1214; } }
+.q { padding: 14px 0; border-top: 1px solid var(--line); }
+.q:first-of-type { border-top: 0; }
+.q .ql { font-weight: 600; margin-bottom: 4px; }
+.q .qh { color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
+.req { color: var(--wine); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit; font-size: .9rem; padding: 8px 12px; min-height: 40px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.chip.on { background: var(--wine); border-color: var(--wine); color: #fff; }
+@media (prefers-color-scheme: dark) { .chip.on { color: #1a1214; } }
+.seg { display: grid; gap: 6px; }
+.seg.c5 { grid-template-columns: repeat(5, 1fr); }
+.seg.c2 { grid-template-columns: repeat(2, 1fr); }
+.seg button {
+  font: inherit; font-weight: 700; min-height: 48px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.seg button.on { background: var(--wine); border-color: var(--wine); color: #fff; }
+@media (prefers-color-scheme: dark) { .seg button.on { color: #1a1214; } }
+.seg button.yes.on { background: var(--ok); border-color: var(--ok); }
+.seg button.no.on { background: var(--muted); border-color: var(--muted); }
+.scale-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; margin-top: 4px; }
+.navbar {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+.navbar .in { max-width: 860px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+.saved { font-size: .8rem; color: var(--muted); text-align: center; flex: 1; }
+
+/* painel */
+.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 12px; margin-bottom: 14px; overflow-x: auto; }
+.tabs button { flex: 1; font: inherit; font-weight: 600; font-size: .92rem; border: 0; background: transparent; color: var(--muted); padding: 9px 12px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.tabs button.on { background: var(--surface); color: var(--wine-dark); box-shadow: var(--shadow); }
+.tscroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 700; white-space: nowrap; }
+td.L { font: 700 1.05rem Georgia, serif; color: var(--wine-dark); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.stat .v { font: 700 1.5rem Georgia, serif; color: var(--wine-dark); }
+.stat .k { font-size: .8rem; color: var(--muted); }
+.bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; min-width: 60px; }
+.bar > i { display: block; height: 100%; background: var(--wine); }
+.share-link { font-family: ui-monospace, Menlo, monospace; font-size: .85rem; }
+.password { font: 700 1.6rem ui-monospace, Menlo, monospace; letter-spacing: .06em; color: var(--wine-dark); }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.person-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.hit { color: var(--ok); font-weight: 700; }
+.miss { color: var(--bad); }
+.rank-1 td:first-child::before { content: "🥇 "; }
+.rank-2 td:first-child::before { content: "🥈 "; }
+.rank-3 td:first-child::before { content: "🥉 "; }
+.toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: .9rem; z-index: 10; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
+.center { text-align: center; }
+.big-emoji { font-size: 3.5rem; line-height: 1; margin: 10px 0; }
+.hero { text-align: center; padding: 18px 0 8px; }
+.hero h1 { font: 600 2rem/1.15 Georgia, serif; color: var(--wine-dark); margin: 6px 0; }
+a { color: var(--wine); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="muted center">Carregando…</p></div>
+<script>
+'use strict';
+// ================= utilitários =================
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (_) {} },
+};
+const app = $('#app');
+const dollars = (n) => (n ? '$'.repeat(Math.round(n)) : '—');
+const fmt1 = (n) => (n == null || isNaN(n) ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }));
+const timeStr = (t) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
+
+async function api(method, url, body, headers = {}) {
+  const res = await fetch('/api' + url, {
+    method, headers: { 'Content-Type': 'application/json', ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) { const e = new Error(data.error || 'Erro de conexão.'); e.status = res.status; throw e; }
+  return data;
+}
+
+let toastTimer;
+function toast(msg) {
+  let t = $('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+async function copy(text, msg = 'Copiado!') {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch (_) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(msg); } catch (_) { prompt('Copie:', text); }
+    ta.remove();
+  }
+}
+
+function genPassword() {
+  const words = ['MALBEC', 'MERLOT', 'SYRAH', 'TANNAT', 'PINOT', 'CABERNET', 'TERROIR', 'TANINO', 'SAFRA', 'BOUQUET', 'ROSE', 'BRINDE', 'ADEGA', 'TACA', 'CARVALHO'];
+  const w = words[crypto.getRandomValues(new Uint32Array(1))[0] % words.length];
+  return w + '-' + String(10 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90));
+}
+
+// ================= perguntas padrão =================
+const GRAPES = ['Cabernet Sauvignon', 'Merlot', 'Pinot Noir', 'Malbec', 'Syrah / Shiraz', 'Tempranillo', 'Carménère', 'Sangiovese', 'Tannat', 'Nebbiolo', 'Grenache / Garnacha', 'Zinfandel / Primitivo', 'Touriga Nacional', 'Cabernet Franc', 'Chardonnay', 'Sauvignon Blanc', 'Riesling', 'Pinot Grigio', 'Moscato', 'Alvarinho / Albariño', 'Blend (corte)', 'Não sei'];
+const COUNTRIES = ['Brasil', 'Argentina', 'Chile', 'Uruguai', 'França', 'Itália', 'Espanha', 'Portugal', 'EUA', 'África do Sul', 'Austrália', 'Nova Zelândia', 'Alemanha', 'Não sei'];
+const AROMAS = ['Frutas vermelhas', 'Frutas negras', 'Frutas cítricas', 'Frutas tropicais', 'Floral', 'Especiarias', 'Pimenta', 'Baunilha', 'Madeira / carvalho', 'Chocolate / café', 'Tostado / defumado', 'Terroso', 'Herbáceo', 'Mineral', 'Couro / tabaco'];
+const PRICE_HINT = '$ até R$ 60 · $$ R$ 60–120 · $$$ R$ 120–250 · $$$$ R$ 250–500 · $$$$$ acima de R$ 500';
+
+function defaultQuestions() {
+  return [
+    { id: 'grape', key: 'grape', type: 'choice', label: 'Qual é a uva?', options: GRAPES, required: true, enabled: true },
+    { id: 'price', key: 'price', type: 'price', label: 'Quanto custa este vinho?', hint: PRICE_HINT, required: true, enabled: true },
+    { id: 'score', key: 'score', type: 'score', label: 'Nota do vinho (1 a 10)', required: true, enabled: true },
+    { id: 'fav', key: 'fav', type: 'yesno', label: 'É o seu preferido?', hint: 'Só um vinho pode ser o preferido.', unique: true, enabled: true },
+    { id: 'worst', key: 'worst', type: 'yesno', label: 'É o pior de todos?', hint: 'Só um vinho pode ser o pior.', unique: true, enabled: true },
+    { id: 'country', key: 'country', type: 'choice', label: 'De qual país é?', options: COUNTRIES, enabled: true },
+    { id: 'body', type: 'scale', label: 'Corpo', min: 'Leve', max: 'Encorpado', enabled: true },
+    { id: 'aromas', type: 'multi', label: 'Aromas que você sentiu', options: AROMAS, enabled: true },
+    { id: 'tannin', type: 'scale', label: 'Taninos', min: 'Macio', max: 'Adstringente', enabled: false },
+    { id: 'acid', type: 'scale', label: 'Acidez', min: 'Baixa', max: 'Alta', enabled: false },
+    { id: 'age', type: 'choice', label: 'Idade do vinho (safra)', options: ['Até 2 anos', '3 a 5 anos', '6 a 10 anos', 'Mais de 10 anos'], enabled: false },
+    { id: 'buy', type: 'yesno', label: 'Compraria este vinho?', enabled: true },
+    { id: 'notes', type: 'text', label: 'Comentários', hint: 'Primeira impressão, harmonização, o que quiser.', enabled: true },
+  ];
+}
+const TYPE_NAMES = { choice: 'Escolha única', multi: 'Múltipla escolha', price: 'Preço ($ a $$$$$)', score: 'Nota 1–10', scale: 'Escala 1–5', yesno: 'Sim / Não', text: 'Texto livre' };
+
+// ================= roteamento =================
+function route() {
+  const parts = location.pathname.split('/').filter(Boolean);
+  clearInterval(window.__poll);
+  app.onclick = app.oninput = app.onchange = null;
+  if (parts[0] === 's' && parts[1]) return participantPage(parts[1]);
+  if (parts[0] === 'admin' && parts[1]) return adminPage(parts[1]);
+  return homePage();
+}
+function go(path) { history.pushState(null, '', path); route(); window.scrollTo(0, 0); }
+window.addEventListener('popstate', route);
+
+// ================= HOME / CRIAR SALA =================
+function homePage() {
+  document.title = 'Teste Cego de Vinhos';
+  const st = { name: 'Teste cego de sexta', numWines: 6, password: genPassword(), qs: defaultQuestions(), openQ: null };
+  const mine = (store.get('adminRooms') || []).slice().reverse();
+
+  function render() {
+    app.innerHTML = `
+      <div class="hero">
+        <div class="big-emoji">🍷</div>
+        <h1>Teste cego de vinhos</h1>
+        <p class="muted">Crie a sala, compartilhe o link e a senha, e acompanhe as avaliações num painel único.</p>
+      </div>
+      ${mine.length ? `<div class="card"><h2>Suas salas</h2>${mine.map((r) => `
+        <div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)">
+          <div class="grow"><b>${esc(r.name)}</b><div class="small muted">${new Date(r.createdAt).toLocaleDateString('pt-BR')}</div></div>
+          <a class="btn sm" href="/admin/${esc(r.id)}" data-link>Abrir painel</a>
+        </div>`).join('')}</div>` : ''}
+      <form class="card" id="create">
+        <h2>Nova sala de avaliação</h2>
+        <label class="f" for="n">Nome do evento</label>
+        <input type="text" id="n" maxlength="80" value="${esc(st.name)}">
+        <label class="f">Quantos vinhos serão avaliados?</label>
+        <div class="row">
+          <div class="stepper"><button type="button" data-step="-1" aria-label="menos">−</button><output id="nw">${st.numWines}</output><button type="button" data-step="1" aria-label="mais">+</button></div>
+          <span class="muted small" id="nwl">Vinhos ${LETTERS[0]} a ${LETTERS[st.numWines - 1]}</span>
+        </div>
+        <label class="f" for="pw">Senha da sala</label>
+        <div class="row">
+          <input class="grow" type="text" id="pw" maxlength="40" value="${esc(st.password)}" autocapitalize="characters">
+          <button type="button" class="btn" id="regen" title="Gerar outra senha">🎲 Gerar</button>
+        </div>
+        <p class="small muted" style="margin-top:6px">Maiúsculas/minúsculas e acentos não importam.</p>
+      </form>
+      <div class="card">
+        <h2>Perguntas</h2>
+        <p class="small muted">Marque as perguntas que entram na avaliação. Toque no título para editar. Cada pergunta é respondida para cada vinho.</p>
+        <div id="qlist"></div>
+        <div class="btnrow">
+          <select id="newType" style="width:auto;flex:1">${Object.entries(TYPE_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+          <button type="button" class="btn" id="addQ">+ Adicionar pergunta</button>
+        </div>
+      </div>
+      <div id="cerr"></div>
+      <button class="btn primary block" id="createBtn" style="min-height:52px;font-size:1.05rem">Criar sala 🍷</button>`;
+    renderQs();
+  }
+
+  function renderQs() {
+    $('#qlist').innerHTML = st.qs.map((q, i) => {
+      const open = st.openQ === q.id;
+      return `<div class="qed ${q.enabled ? '' : 'off'}" data-i="${i}">
+        <div class="head">
+          <input type="checkbox" data-act="toggle" ${q.enabled ? 'checked' : ''} aria-label="Usar pergunta">
+          <div class="title" data-act="open" style="cursor:pointer">${esc(q.label)} <span class="pill">${TYPE_NAMES[q.type]}</span>${q.required ? ' <span class="pill wine">obrigatória</span>' : ''}</div>
+          <div class="tools">
+            <button type="button" data-act="up" title="Subir">↑</button>
+            <button type="button" data-act="down" title="Descer">↓</button>
+            <button type="button" data-act="open" title="Editar">${open ? '▴' : '✎'}</button>
+          </div>
+        </div>
+        ${open ? `<div class="body">
+          <input type="text" data-f="label" value="${esc(q.label)}" placeholder="Texto da pergunta" maxlength="120">
+          <input type="text" data-f="hint" value="${esc(q.hint || '')}" placeholder="Dica (opcional)" maxlength="200">
+          ${q.type === 'choice' || q.type === 'multi' ? `<label class="small muted">Opções (uma por linha)</label><textarea data-f="options" rows="6">${esc((q.options || []).join('\n'))}</textarea>` : ''}
+          ${q.type === 'scale' ? `<div class="row"><input class="grow" type="text" data-f="min" value="${esc(q.min || '')}" placeholder="Rótulo do 1"><input class="grow" type="text" data-f="max" value="${esc(q.max || '')}" placeholder="Rótulo do 5"></div>` : ''}
+          ${q.type === 'yesno' ? `<label class="check"><input type="checkbox" data-f="unique" ${q.unique ? 'checked' : ''}> Só um vinho pode ter "Sim"</label>` : ''}
+          <label class="check"><input type="checkbox" data-f="required" ${q.required ? 'checked' : ''}> Obrigatória</label>
+          <div><button type="button" class="btn sm danger" data-act="del">Remover pergunta</button></div>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  render();
+
+  app.onclick = (e) => {
+    const t = e.target.closest('[data-step],[data-act],#regen,#addQ,#createBtn,[data-link]');
+    if (!t) return;
+    if (t.matches('[data-link]')) { e.preventDefault(); return go(t.getAttribute('href')); }
+    if (t.dataset.step) {
+      st.numWines = Math.max(1, Math.min(26, st.numWines + Number(t.dataset.step)));
+      $('#nw').textContent = st.numWines; $('#nwl').textContent = `Vinhos A a ${LETTERS[st.numWines - 1]}`;
+      return;
+    }
+    if (t.id === 'regen') { st.password = genPassword(); $('#pw').value = st.password; return; }
+    if (t.id === 'addQ') {
+      const type = $('#newType').value;
+      const q = { id: 'q' + Math.random().toString(36).slice(2, 8), type, label: 'Nova pergunta', enabled: true };
+      if (type === 'choice' || type === 'multi') q.options = ['Opção 1', 'Opção 2'];
+      if (type === 'scale') { q.min = 'Pouco'; q.max = 'Muito'; }
+      st.qs.push(q); st.openQ = q.id; renderQs();
+      return;
+    }
+    if (t.id === 'createBtn') return create();
+    const box = t.closest('.qed'); if (!box) return;
+    const i = Number(box.dataset.i); const q = st.qs[i];
+    const act = t.dataset.act;
+    if (act === 'toggle') { q.enabled = t.checked; box.classList.toggle('off', !q.enabled); return; }
+    if (act === 'open') st.openQ = st.openQ === q.id ? null : q.id;
+    if (act === 'up' && i > 0) [st.qs[i - 1], st.qs[i]] = [st.qs[i], st.qs[i - 1]];
+    if (act === 'down' && i < st.qs.length - 1) [st.qs[i + 1], st.qs[i]] = [st.qs[i], st.qs[i + 1]];
+    if (act === 'del') st.qs.splice(i, 1);
+    renderQs();
+  };
+  app.oninput = (e) => {
+    const t = e.target;
+    if (t.id === 'n') st.name = t.value;
+    if (t.id === 'pw') st.password = t.value;
+    const box = t.closest('.qed'); if (!box || !t.dataset.f) return;
+    const q = st.qs[Number(box.dataset.i)]; const f = t.dataset.f;
+    if (f === 'options') q.options = t.value.split('\n').map((s) => s.trim()).filter(Boolean);
+    else if (f === 'unique' || f === 'required') q[f] = t.checked;
+    else q[f] = t.value;
+    if (f === 'label' || f === 'required') { const ti = $('.title', box); if (ti) ti.innerHTML = `${esc(q.label)} <span class="pill">${TYPE_NAMES[q.type]}</span>${q.required ? ' <span class="pill wine">obrigatória</span>' : ''}`; }
+  };
+  $('#create').addEventListener('submit', (e) => { e.preventDefault(); create(); });
+
+  async function create() {
+    const btn = $('#createBtn'); btn.disabled = true; $('#cerr').innerHTML = '';
+    try {
+      const questions = st.qs.filter((q) => q.enabled).map(({ enabled, ...q }) => q);
+      const r = await api('POST', '/rooms', { name: st.name, numWines: st.numWines, password: st.password, questions });
+      const list = store.get('adminRooms') || [];
+      list.push({ id: r.id, token: r.adminToken, name: st.name, createdAt: Date.now() });
+      store.set('adminRooms', list);
+      go('/admin/' + r.id + '#t=' + r.adminToken);
+    } catch (err) {
+      $('#cerr').innerHTML = `<div class="err">${esc(err.message)}</div>`; btn.disabled = false;
+    }
+  }
+}
+
+// ================= PARTICIPANTE =================
+async function participantPage(roomId) {
+  const key = 'p:' + roomId;
+  let auth = store.get(key);
+  let info;
+  try { info = await api('GET', '/rooms/' + encodeURIComponent(roomId)); }
+  catch (err) { app.innerHTML = `<div class="card center"><div class="big-emoji">🤔</div><p>${esc(err.message)}</p></div>`; return; }
+  document.title = info.name + ' · Teste cego';
+
+  if (auth) {
+    try {
+      const d = await api('GET', `/rooms/${roomId}/me`, null, { 'x-participant': auth.participantId, 'x-token': auth.token });
+      return evaluation(roomId, auth, d);
+    } catch (_) { store.del(key); auth = null; }
+  }
+
+  app.innerHTML = `
+    <div class="hero"><div class="big-emoji">🍷</div><h1>${esc(info.name)}</h1>
+      <p class="muted">Teste cego · ${info.numWines} vinho${info.numWines > 1 ? 's' : ''} (A a ${LETTERS[info.numWines - 1]})</p></div>
+    <form class="card" id="join">
+      <label class="f" for="jn">Seu nome</label>
+      <input type="text" id="jn" maxlength="40" autocomplete="name" required>
+      <label class="f" for="jp">Senha da sala</label>
+      <input type="text" id="jp" maxlength="40" autocapitalize="characters" autocomplete="off" required>
+      <div id="jerr"></div>
+      <button class="btn primary block" style="margin-top:14px">Entrar</button>
+      <p class="small muted" style="margin-top:10px">Se você já entrou em outro aparelho, use o mesmo nome para continuar de onde parou.</p>
+    </form>`;
+  $('#jn').focus();
+  $('#join').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('button', e.target); btn.disabled = true;
+    try {
+      const a = await api('POST', `/rooms/${roomId}/join`, { name: $('#jn').value, password: $('#jp').value });
+      store.set(key, a);
+      const d = await api('GET', `/rooms/${roomId}/me`, null, { 'x-participant': a.participantId, 'x-token': a.token });
+      evaluation(roomId, a, d);
+    } catch (err) { $('#jerr').innerHTML = `<div class="err">${esc(err.message)}</div>`; btn.disabled = false; }
+  });
+}
+
+function isAnswered(q, v) {
+  if (v === undefined || v === null || v === '') return false;
+  if (Array.isArray(v)) return v.length > 0;
+  return true;
+}
+
+function evaluation(roomId, auth, data) {
+  const room = data.room;
+  const st = {
+    answers: data.me.answers || {}, submittedAt: data.me.submittedAt,
+    idx: 0, view: data.me.submittedAt ? 'done' : 'wine', saveState: '', closed: room.status !== 'open',
+  };
+  for (const L of room.letters) st.answers[L] = st.answers[L] || {};
+  const headers = { 'x-participant': auth.participantId, 'x-token': auth.token };
+  const required = room.questions.filter((q) => q.required);
+  // "completo" = todas as obrigatórias respondidas (ou, sem obrigatórias, alguma resposta)
+  const status = (L) => {
+    const a = st.answers[L];
+    const any = room.questions.some((q) => isAnswered(q, a[q.id]));
+    if (!any) return '';
+    const ok = required.length ? required.every((q) => isAnswered(q, a[q.id])) : true;
+    return ok ? 'done' : 'partial';
+  };
+
+  let saveTimer = null;
+  function scheduleSave() {
+    st.saveState = 'Salvando…'; paintSaved();
+    clearTimeout(saveTimer); saveTimer = setTimeout(() => save(false), 700);
+  }
+  async function save(submit) {
+    clearTimeout(saveTimer);
+    try {
+      const r = await api('PUT', `/rooms/${roomId}/me`, { answers: st.answers, submit }, headers);
+      st.submittedAt = r.submittedAt; st.saveState = 'Salvo ✓';
+      paintSaved(); return true;
+    } catch (err) {
+      if (err.status === 403) { st.closed = true; }
+      st.saveState = '⚠ ' + err.message; paintSaved(); toast(err.message); return false;
+    }
+  }
+  function paintSaved() { const s = $('.saved'); if (s) s.textContent = st.saveState; }
+
+  function header() {
+    return `<header class="top"><div style="flex:1;min-width:0"><h1>${esc(room.name)}</h1>
+      <div class="sub">Avaliador(a): <b>${esc(data.me.name)}</b></div></div>
+      <button class="btn ghost sm" id="logout" title="Sair">Sair</button></header>
+      ${st.closed ? '<div class="err">As avaliações foram encerradas. Você pode ver suas respostas, mas não alterar.</div>' : ''}`;
+  }
+  function lettersBar() {
+    return `<nav class="letters" aria-label="Vinhos">${room.letters.map((L, i) =>
+      `<button data-go="${i}" class="${status(L)} ${st.view === 'wine' && st.idx === i ? 'cur' : ''}" aria-label="Vinho ${L}">${L}</button>`).join('')}
+      <button class="review ${st.view === 'review' ? 'cur' : ''}" data-review>Enviar ✓</button></nav>`;
+  }
+
+  function qHtml(q, L) {
+    const v = st.answers[L][q.id];
+    const dis = st.closed ? 'disabled' : '';
+    let inner = '';
+    switch (q.type) {
+      case 'choice':
+        inner = `<div class="chips">${q.options.map((o) => `<button class="chip ${v === o ? 'on' : ''}" data-q="${q.id}" data-v="${esc(o)}" ${dis}>${esc(o)}</button>`).join('')}</div>`; break;
+      case 'multi':
+        inner = `<div class="chips">${q.options.map((o) => `<button class="chip ${(v || []).includes(o) ? 'on' : ''}" data-q="${q.id}" data-v="${esc(o)}" ${dis}>${esc(o)}</button>`).join('')}</div>`; break;
+      case 'price':
+        inner = `<div class="seg c5">${[1, 2, 3, 4, 5].map((n) => `<button class="${v === n ? 'on' : ''}" data-q="${q.id}" data-v="${n}" ${dis}>${'$'.repeat(n)}</button>`).join('')}</div>`; break;
+      case 'score':
+        inner = `<div class="seg c5">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="${v === n ? 'on' : ''}" data-q="${q.id}" data-v="${n}" ${dis}>${n}</button>`).join('')}</div>`; break;
+      case 'scale':
+        inner = `<div class="seg c5">${[1, 2, 3, 4, 5].map((n) => `<button class="${v === n ? 'on' : ''}" data-q="${q.id}" data-v="${n}" ${dis}>${n}</button>`).join('')}</div>
+          <div class="scale-labels"><span>${esc(q.min)}</span><span>${esc(q.max)}</span></div>`; break;
+      case 'yesno':
+        inner = `<div class="seg c2"><button class="yes ${v === true ? 'on' : ''}" data-q="${q.id}" data-v="true" ${dis}>Sim</button><button class="no ${v === false ? 'on' : ''}" data-q="${q.id}" data-v="false" ${dis}>Não</button></div>`; break;
+      case 'text':
+        inner = `<textarea data-q="${q.id}" maxlength="1000" placeholder="Escreva aqui…" ${dis}>${esc(v || '')}</textarea>`; break;
+    }
+    return `<div class="q"><div class="ql">${esc(q.label)}${q.required ? ' <span class="req">*</span>' : ''}</div>${q.hint ? `<div class="qh">${esc(q.hint)}</div>` : ''}${inner}</div>`;
+  }
+
+  function render() {
+    if (st.view === 'done') {
+      app.innerHTML = header() + `<div class="card center">
+        <div class="big-emoji">🥂</div><h2>Avaliação enviada!</h2>
+        <p class="muted">Enviada às ${timeStr(st.submittedAt)}. Agora é só esperar a revelação.</p>
+        ${st.closed ? '' : '<p class="small muted">Mudou de ideia? Você pode editar até o administrador encerrar a sala.</p><button class="btn" data-go="0">Editar respostas</button>'}
+        </div>
+        <div class="card"><h3>Seu resumo</h3>${summaryTable()}</div>`;
+      return;
+    }
+    if (st.view === 'review') {
+      const missing = room.letters.filter((L) => status(L) !== 'done');
+      app.innerHTML = header() + lettersBar() + `<div class="card">
+        <h2>Revisar e enviar</h2>
+        ${missing.length ? `<div class="err">Faltam respostas obrigatórias nos vinhos: <b>${missing.join(', ')}</b>. Você pode enviar assim mesmo ou completar antes.</div>` : '<p class="muted">Tudo respondido. 👌</p>'}
+        ${summaryTable()}
+        <button class="btn primary block" id="submit" style="margin-top:14px;min-height:52px" ${st.closed ? 'disabled' : ''}>${st.submittedAt ? 'Reenviar avaliação' : 'Enviar avaliação'}</button>
+      </div>`;
+      return;
+    }
+    const L = room.letters[st.idx];
+    app.innerHTML = header() + lettersBar() + `<div class="card">
+      <div class="wine-head"><div class="wine-badge">${L}</div><div><h2 style="margin:0">Vinho ${L}</h2><div class="muted small">${st.idx + 1} de ${room.letters.length}</div></div></div>
+      ${room.questions.map((q) => qHtml(q, L)).join('')}
+    </div>
+    <div class="navbar"><div class="in">
+      <button class="btn" data-go="${st.idx - 1}" ${st.idx === 0 ? 'disabled' : ''}>← Anterior</button>
+      <div class="saved">${esc(st.saveState)}</div>
+      ${st.idx < room.letters.length - 1 ? `<button class="btn primary" data-go="${st.idx + 1}">Próximo →</button>` : '<button class="btn primary" data-review>Revisar e enviar</button>'}
+    </div></div>`;
+    const cur = $('.letters .cur'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function summaryTable() {
+    const qs = room.questions.filter((q) => q.type !== 'text' && q.type !== 'multi');
+    return `<div class="tscroll"><table><thead><tr><th>Vinho</th>${qs.map((q) => `<th>${esc(shortLabel(q))}</th>`).join('')}</tr></thead><tbody>
+      ${room.letters.map((L) => `<tr><td class="L">${L}</td>${qs.map((q) => `<td>${esc(fmtAnswer(q, st.answers[L][q.id]))}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>`;
+  }
+
+  render();
+
+  app.onclick = async (e) => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return;
+    if (t.id === 'logout') {
+      if (confirm('Sair desta sala neste aparelho? Para voltar, entre com o mesmo nome e a senha.')) { store.del('p:' + roomId); location.reload(); }
+      return;
+    }
+    if (t.dataset.go !== undefined) { st.idx = Number(t.dataset.go); st.view = 'wine'; render(); window.scrollTo(0, 0); return; }
+    if (t.dataset.review !== undefined) { st.view = 'review'; render(); window.scrollTo(0, 0); return; }
+    if (t.id === 'submit') {
+      t.disabled = true;
+      if (await save(true)) { st.view = 'done'; render(); window.scrollTo(0, 0); } else t.disabled = false;
+      return;
+    }
+    if (t.dataset.q && !st.closed) {
+      const L = room.letters[st.idx];
+      const q = room.questions.find((x) => x.id === t.dataset.q);
+      const a = st.answers[L];
+      let v = t.dataset.v;
+      if (q.type === 'multi') {
+        const arr = new Set(a[q.id] || []); arr.has(v) ? arr.delete(v) : arr.add(v); a[q.id] = [...arr];
+      } else {
+        if (q.type === 'yesno') v = v === 'true';
+        else if (q.type !== 'choice') v = Number(v);
+        if (a[q.id] === v) delete a[q.id]; // tocar de novo desmarca
+        else {
+          a[q.id] = v;
+          if (q.type === 'yesno' && q.unique && v === true) {
+            for (const O of room.letters) if (O !== L && st.answers[O][q.id] === true) {
+              st.answers[O][q.id] = false; toast(`"${q.label}" mudou do vinho ${O} para o ${L}.`);
+            }
+          }
+        }
+      }
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+      scheduleSave();
+    }
+  };
+  app.oninput = (e) => {
+    const t = e.target;
+    if (t.tagName === 'TEXTAREA' && t.dataset.q) {
+      st.answers[room.letters[st.idx]][t.dataset.q] = t.value;
+      scheduleSave();
+    }
+  };
+}
+
+function shortLabel(q) {
+  const map = { grape: 'Uva', price: 'Preço', score: 'Nota', fav: 'Preferido', worst: 'Pior', country: 'País' };
+  return map[q.key] || q.label.replace(/\?$/, '');
+}
+function fmtAnswer(q, v) {
+  if (!isAnswered(q, v)) return '—';
+  if (q.type === 'price') return '$'.repeat(v);
+  if (q.type === 'yesno') return v ? 'Sim' : 'Não';
+  if (Array.isArray(v)) return v.join(', ');
+  return String(v);
+}
+
+// ================= ADMIN =================
+async function adminPage(roomId) {
+  // token vem do fragmento (#t=...) ou do armazenamento local
+  const m = location.hash.match(/t=([\w-]+)/);
+  let list = store.get('adminRooms') || [];
+  let entry = list.find((r) => r.id === roomId);
+  if (m) {
+    if (!entry) { entry = { id: roomId, token: m[1], name: 'Sala', createdAt: Date.now() }; list.push(entry); }
+    else entry.token = m[1];
+    store.set('adminRooms', list);
+  }
+  if (!entry) {
+    app.innerHTML = `<div class="card center"><div class="big-emoji">🔒</div><p>Este aparelho não tem acesso de administrador a esta sala.</p>
+      <p class="small muted">Abra o <b>link de administrador</b> (aquele com <code>#t=</code>) que apareceu quando a sala foi criada.</p>
+      <a class="btn" href="/">Início</a></div>`;
+    return;
+  }
+  const headers = { 'x-admin': entry.token };
+  const st = { tab: store.get('adminTab') || 'people', room: null, person: 'all', includeDrafts: false, winesDraft: null, err: '' };
+
+  async function load() {
+    try {
+      st.room = await api('GET', `/rooms/${roomId}/admin`, null, headers);
+      st.err = '';
+      if (entry.name !== st.room.name) { entry.name = st.room.name; store.set('adminRooms', list); }
+    } catch (err) { st.err = err.message; }
+    if (!isEditing()) render();
+  }
+  // não re-renderiza enquanto o administrador digita no gabarito
+  const isEditing = () => document.activeElement && app.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+
+  function render() {
+    const r = st.room;
+    if (!r) { app.innerHTML = `<div class="card center"><p>${esc(st.err || 'Carregando…')}</p><a class="btn" href="/">Início</a></div>`; return; }
+    document.title = 'Painel · ' + r.name;
+    const link = location.origin + '/s/' + r.id;
+    const adminLink = location.origin + '/admin/' + r.id + '#t=' + entry.token;
+    const sent = r.participants.filter((p) => p.submittedAt).length;
+    app.innerHTML = `
+      <header class="top"><div style="flex:1;min-width:0"><h1>${esc(r.name)}</h1>
+        <div class="sub">Painel do administrador · ${r.numWines} vinhos (A–${r.letters[r.numWines - 1]})</div></div>
+        <span class="pill ${r.status === 'open' ? 'ok' : 'bad'}">${r.status === 'open' ? 'Aberta' : 'Encerrada'}</span></header>
+      ${st.err ? `<div class="err">${esc(st.err)}</div>` : ''}
+      <div class="card">
+        <h2>Convide os participantes</h2>
+        <label class="f">Link da sala</label>
+        <input type="text" class="share-link" readonly value="${esc(link)}" onclick="this.select()">
+        <label class="f">Senha</label>
+        <div class="password">${esc(r.password)}</div>
+        <div class="btnrow">
+          <button class="btn primary" data-a="copyInvite">📋 Copiar convite</button>
+          <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(invite(r, link))}">WhatsApp</a>
+          ${navigator.share ? '<button class="btn" data-a="share">Compartilhar…</button>' : ''}
+        </div>
+        <details style="margin-top:14px"><summary class="small muted" style="cursor:pointer">Link de administrador (para abrir o painel em outro aparelho)</summary>
+          <p class="small muted" style="margin-top:8px">⚠️ Não compartilhe: quem tiver este link vê todas as respostas.</p>
+          <div class="row"><input class="grow share-link" type="text" readonly value="${esc(adminLink)}" onclick="this.select()"><button class="btn sm" data-a="copyAdmin">Copiar</button></div>
+        </details>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v">${r.participants.length}</div><div class="k">participantes</div></div>
+        <div class="stat"><div class="v">${sent}</div><div class="k">enviaram</div></div>
+        <div class="stat"><div class="v">${r.participants.length - sent}</div><div class="k">em andamento</div></div>
+        <div class="stat" style="display:flex;align-items:center;justify-content:center">
+          <button class="btn sm ${r.status === 'open' ? 'danger' : ''}" data-a="toggleStatus">${r.status === 'open' ? '🔒 Encerrar avaliações' : '🔓 Reabrir sala'}</button></div>
+      </div>
+      <div class="tabs" role="tablist">
+        ${[['people', 'Por pessoa'], ['wines', 'Por vinho'], ['reveal', 'Gabarito & ranking']].map(([k, v]) => `<button class="${st.tab === k ? 'on' : ''}" data-tab="${k}">${v}</button>`).join('')}
+      </div>
+      <div id="tab">${st.tab === 'people' ? peopleTab(r) : st.tab === 'wines' ? winesTab(r) : revealTab(r)}</div>
+      <p class="center small muted" style="margin-top:20px">Atualiza sozinho a cada 5 segundos · <a href="/" data-link>Criar outra sala</a></p>`;
+  }
+
+  function invite(r, link) {
+    return `🍷 ${r.name}\nTeste cego de vinhos! Entre pelo link e use a senha:\n\n${link}\nSenha: ${r.password}`;
+  }
+
+  function people(r) { return r.participants.filter((p) => st.includeDrafts || p.submittedAt); }
+  function draftsToggle(r) {
+    const n = r.participants.filter((p) => !p.submittedAt).length;
+    return n ? `<label class="check" style="margin-bottom:12px"><input type="checkbox" data-a="drafts" ${st.includeDrafts ? 'checked' : ''}> Incluir ${n} avaliação(ões) ainda não enviada(s)</label>` : '';
+  }
+
+  // ---- por pessoa
+  function peopleTab(r) {
+    if (!r.participants.length) return `<div class="card center muted">Ninguém entrou ainda. Compartilhe o link e a senha. 🍇</div>`;
+    const list = st.person === 'all' ? r.participants : r.participants.filter((p) => p.id === st.person);
+    return `<div class="row" style="margin-bottom:12px">
+        <select class="grow" data-a="person"><option value="all">Todas as pessoas (${r.participants.length})</option>
+        ${r.participants.map((p) => `<option value="${esc(p.id)}" ${st.person === p.id ? 'selected' : ''}>${esc(p.name)}${p.submittedAt ? '' : ' (em andamento)'}</option>`).join('')}</select>
+        <button class="btn" data-a="csv">⬇ CSV</button>
+      </div>
+      ${list.map((p) => personCard(r, p)).join('')}`;
+  }
+  function personCard(r, p) {
+    const qs = r.questions.filter((q) => q.type !== 'text');
+    const textQs = r.questions.filter((q) => q.type === 'text');
+    const answered = r.letters.filter((L) => p.answers[L] && Object.keys(p.answers[L]).length).length;
+    const comments = textQs.flatMap((q) => r.letters.filter((L) => p.answers[L]?.[q.id]).map((L) => `<li><b>${L}</b> · ${esc(p.answers[L][q.id])}</li>`));
+    return `<div class="card">
+      <div class="person-head"><h2 style="margin:0">${esc(p.name)}</h2>
+        <div class="row">${p.submittedAt ? `<span class="pill ok">Enviado ${timeStr(p.submittedAt)}</span>` : `<span class="pill warn">Em andamento · ${answered}/${r.numWines}</span>`}
+        <button class="btn ghost sm danger" data-a="removeP" data-id="${esc(p.id)}" title="Remover participante">✕</button></div></div>
+      <div class="tscroll"><table><thead><tr><th>Vinho</th>${qs.map((q) => `<th>${esc(shortLabel(q))}</th>`).join('')}</tr></thead><tbody>
+      ${r.letters.map((L) => `<tr><td class="L">${L}</td>${qs.map((q) => {
+        const v = p.answers[L]?.[q.id];
+        let s = esc(fmtAnswer(q, v));
+        if (q.key === 'fav' && v === true) s = '❤️ Sim';
+        if (q.key === 'worst' && v === true) s = '👎 Sim';
+        if (q.type === 'score' && isAnswered(q, v)) s = `<b>${v}</b>`;
+        return `<td>${s}</td>`;
+      }).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      ${comments.length ? `<h3 style="margin-top:12px">Comentários</h3><ul class="small" style="margin:0;padding-left:18px">${comments.join('')}</ul>` : ''}
+    </div>`;
+  }
+
+  // ---- por vinho
+  function agg(r, ps) {
+    const qBy = (k) => r.questions.find((q) => q.key === k);
+    const out = {};
+    for (const L of r.letters) {
+      const rows = ps.map((p) => p.answers[L] || {});
+      const o = { L, n: 0, counts: {} };
+      for (const q of r.questions) {
+        const vals = rows.map((a) => a[q.id]).filter((v) => isAnswered(q, v));
+        if (q.type === 'score' || q.type === 'price' || q.type === 'scale') o[q.id] = vals.length ? vals.reduce((s, x) => s + x, 0) / vals.length : null;
+        if (q.type === 'yesno') o[q.id] = vals.filter((v) => v === true).length;
+        if (q.type === 'choice' || q.type === 'multi') {
+          const c = {}; vals.flat().forEach((v) => { c[v] = (c[v] || 0) + 1; });
+          o.counts[q.id] = Object.entries(c).sort((a, b) => b[1] - a[1]);
+          o['n_' + q.id] = vals.length;
+        }
+        if (q.type === 'text') o[q.id] = ps.map((p) => [p.name, p.answers[L]?.[q.id]]).filter(([, v]) => v);
+      }
+      o.n = rows.filter((a) => Object.keys(a).length).length;
+      out[L] = o;
+    }
+    return { out, qBy };
+  }
+  function winesTab(r) {
+    const ps = people(r);
+    if (!ps.length) return draftsToggle(r) + `<div class="card center muted">Nenhuma avaliação enviada ainda.</div>`;
+    const { out, qBy } = agg(r, ps);
+    const qs = { score: qBy('score'), price: qBy('price'), fav: qBy('fav'), worst: qBy('worst'), grape: qBy('grape'), country: qBy('country') };
+    const order = r.letters.slice();
+    if (qs.score) order.sort((a, b) => (out[b][qs.score.id] ?? -1) - (out[a][qs.score.id] ?? -1));
+    const top = (L, q) => { if (!q) return ''; const c = out[L].counts[q.id]; if (!c || !c.length) return '—'; const n = out[L]['n_' + q.id]; return `${esc(c[0][0])} <span class="muted small">${Math.round(c[0][1] / n * 100)}%</span>`; };
+    const maxFav = qs.fav ? Math.max(...order.map((L) => out[L][qs.fav.id])) : 0;
+    const maxWorst = qs.worst ? Math.max(...order.map((L) => out[L][qs.worst.id])) : 0;
+    const best = qs.score && order.length ? order[0] : null;
+    const others = r.questions.filter((q) => !q.key && q.type !== 'text');
+    const texts = r.questions.filter((q) => q.type === 'text');
+    return draftsToggle(r) + `
+      <div class="stats">
+        ${best && out[best][qs.score.id] != null ? `<div class="stat"><div class="v">🏆 ${best}</div><div class="k">maior nota média (${fmt1(out[best][qs.score.id])})</div></div>` : ''}
+        ${qs.fav && maxFav ? `<div class="stat"><div class="v">❤️ ${order.filter((L) => out[L][qs.fav.id] === maxFav).join(', ')}</div><div class="k">mais votado preferido (${maxFav})</div></div>` : ''}
+        ${qs.worst && maxWorst ? `<div class="stat"><div class="v">👎 ${order.filter((L) => out[L][qs.worst.id] === maxWorst).join(', ')}</div><div class="k">mais votado pior (${maxWorst})</div></div>` : ''}
+        <div class="stat"><div class="v">${ps.length}</div><div class="k">avaliações consideradas</div></div>
+      </div>
+      <div class="card"><h2>Ranking dos vinhos</h2><div class="tscroll"><table>
+        <thead><tr><th>Vinho</th>${qs.score ? '<th>Nota média</th><th></th>' : ''}${qs.fav ? '<th>❤️</th>' : ''}${qs.worst ? '<th>👎</th>' : ''}${qs.price ? '<th>Preço estimado</th>' : ''}${qs.grape ? '<th>Uva mais votada</th>' : ''}${qs.country ? '<th>País mais votado</th>' : ''}</tr></thead>
+        <tbody>${order.map((L) => { const o = out[L]; const s = qs.score ? o[qs.score.id] : null; return `<tr>
+          <td class="L">${L}</td>
+          ${qs.score ? `<td class="num"><b>${fmt1(s)}</b></td><td style="width:25%"><div class="bar"><i style="width:${(s || 0) * 10}%"></i></div></td>` : ''}
+          ${qs.fav ? `<td class="num">${o[qs.fav.id] || ''}</td>` : ''}
+          ${qs.worst ? `<td class="num">${o[qs.worst.id] || ''}</td>` : ''}
+          ${qs.price ? `<td class="num">${o[qs.price.id] ? dollars(o[qs.price.id]) + ` <span class="muted small">(${fmt1(o[qs.price.id])})</span>` : '—'}</td>` : ''}
+          ${qs.grape ? `<td>${top(L, qs.grape)}</td>` : ''}
+          ${qs.country ? `<td>${top(L, qs.country)}</td>` : ''}
+        </tr>`; }).join('')}</tbody></table></div></div>
+      ${others.length ? `<div class="card"><h2>Outras perguntas</h2><div class="tscroll"><table>
+        <thead><tr><th>Vinho</th>${others.map((q) => `<th>${esc(q.label)}</th>`).join('')}</tr></thead>
+        <tbody>${r.letters.map((L) => `<tr><td class="L">${L}</td>${others.map((q) => {
+          const o = out[L];
+          if (q.type === 'scale') return `<td class="num">${fmt1(o[q.id])}</td>`;
+          if (q.type === 'yesno') return `<td class="num">${o[q.id]} sim</td>`;
+          const c = o.counts[q.id] || []; return `<td class="small">${c.slice(0, 3).map(([k, n]) => `${esc(k)} (${n})`).join(', ') || '—'}</td>`;
+        }).join('')}</tr>`).join('')}</tbody></table></div></div>` : ''}
+      ${texts.length ? `<div class="card"><h2>Comentários por vinho</h2>${r.letters.map((L) => {
+        const cs = texts.flatMap((q) => out[L][q.id]);
+        return cs.length ? `<h3 style="margin-top:10px">Vinho ${L}</h3><ul class="small" style="margin:0 0 6px;padding-left:18px">${cs.map(([n, v]) => `<li><b>${esc(n)}:</b> ${esc(v)}</li>`).join('')}</ul>` : '';
+      }).join('') || '<p class="muted">Nenhum comentário ainda.</p>'}</div>` : ''}`;
+  }
+
+  // ---- gabarito & ranking de acertos
+  function revealTab(r) {
+    const qGrape = r.questions.find((q) => q.key === 'grape');
+    const qPrice = r.questions.find((q) => q.key === 'price');
+    const qCountry = r.questions.find((q) => q.key === 'country');
+    const w = st.winesDraft || r.wines;
+    const grapeOpts = qGrape ? qGrape.options : GRAPES;
+    const countryOpts = qCountry ? qCountry.options : COUNTRIES;
+    const sel = (name, L, opts, val) => `<select data-w="${L}" data-k="${name}"><option value="">${name === 'grape' ? 'Uva' : 'País'}</option>${opts.map((o) => `<option ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    const form = `<div class="card"><h2>Gabarito</h2>
+      <p class="small muted">Preencha quando for revelar os vinhos. Só você vê isso. O ranking abaixo calcula quem acertou mais.</p>
+      ${r.letters.map((L) => { const x = w[L] || {}; return `<div style="border-top:1px solid var(--line);padding:10px 0">
+        <div class="row" style="margin-bottom:6px"><div class="wine-badge" style="width:36px;height:36px;font-size:1.1rem;line-height:36px">${L}</div>
+          <input class="grow" type="text" data-w="${L}" data-k="label" value="${esc(x.label || '')}" placeholder="Rótulo / produtor / safra"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px">
+          ${sel('grape', L, grapeOpts, x.grape)}
+          ${sel('country', L, countryOpts, x.country)}
+          <select data-w="${L}" data-k="price"><option value="">Faixa $</option>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${x.price === n ? 'selected' : ''}>${'$'.repeat(n)}</option>`).join('')}</select>
+          <input type="text" data-w="${L}" data-k="paid" value="${esc(x.paid || '')}" placeholder="Preço pago (R$)">
+        </div></div>`; }).join('')}
+      <button class="btn primary block" data-a="saveWines" style="margin-top:8px">Salvar gabarito</button>
+    </div>`;
+
+    const ps = people(r);
+    const hasKey = r.letters.some((L) => r.wines[L] && (r.wines[L].grape || r.wines[L].price || r.wines[L].country));
+    let ranking = '';
+    if (!hasKey) ranking = `<div class="card muted center">Salve o gabarito para ver o ranking de acertos.</div>`;
+    else if (!ps.length) ranking = `<div class="card muted center">Nenhuma avaliação enviada ainda.</div>`;
+    else {
+      const rows = ps.map((p) => {
+        let pts = 0, g = 0, pr = 0, c = 0;
+        for (const L of r.letters) {
+          const a = p.answers[L] || {}, k = r.wines[L] || {};
+          if (qGrape && k.grape && a[qGrape.id] === k.grape) { pts += 3; g++; }
+          if (qPrice && k.price && a[qPrice.id]) { const d = Math.abs(a[qPrice.id] - k.price); if (d === 0) { pts += 2; pr++; } else if (d === 1) pts += 1; }
+          if (qCountry && k.country && a[qCountry.id] === k.country) { pts += 2; c++; }
+        }
+        return { name: p.name, pts, g, pr, c };
+      }).sort((a, b) => b.pts - a.pts);
+      ranking = `<div class="card"><h2>🏅 Ranking de sommeliers</h2>
+        <p class="small muted">Uva certa = 3 pts · faixa de preço exata = 2 pts (errou por um $ = 1 pt) · país certo = 2 pts</p>
+        <div class="tscroll"><table><thead><tr><th>Pessoa</th><th>Pontos</th>${qGrape ? '<th>Uvas</th>' : ''}${qPrice ? '<th>Preços exatos</th>' : ''}${qCountry ? '<th>Países</th>' : ''}</tr></thead>
+        <tbody>${rows.map((x, i) => `<tr class="rank-${i + 1}"><td><b>${esc(x.name)}</b></td><td class="num"><b>${x.pts}</b></td>${qGrape ? `<td class="num">${x.g}/${r.numWines}</td>` : ''}${qPrice ? `<td class="num">${x.pr}/${r.numWines}</td>` : ''}${qCountry ? `<td class="num">${x.c}/${r.numWines}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
+        ${revealGrid(r, ps, qGrape, qPrice)}`;
+    }
+    return draftsToggle(r) + ranking + form;
+  }
+  function revealGrid(r, ps, qGrape, qPrice) {
+    if (!qGrape && !qPrice) return '';
+    return `<div class="card"><h2>Palpites × realidade</h2><div class="tscroll"><table>
+      <thead><tr><th>Vinho</th><th>Real</th>${ps.map((p) => `<th>${esc(p.name)}</th>`).join('')}</tr></thead>
+      <tbody>${r.letters.map((L) => { const k = r.wines[L] || {}; return `<tr><td class="L">${L}</td>
+        <td><b>${esc(k.label || '')}</b><div class="small">${esc(k.grape || '—')} · ${dollars(k.price)}${k.paid ? ' · R$ ' + esc(k.paid) : ''}</div></td>
+        ${ps.map((p) => { const a = p.answers[L] || {};
+          const gv = qGrape ? a[qGrape.id] : null; const pv = qPrice ? a[qPrice.id] : null;
+          const gc = gv && k.grape ? (gv === k.grape ? 'hit' : 'miss') : '';
+          const pc = pv && k.price ? (pv === k.price ? 'hit' : 'miss') : '';
+          return `<td class="small">${qGrape ? `<span class="${gc}">${esc(gv || '—')}</span>` : ''}${qPrice ? `<div class="${pc}">${dollars(pv)}</div>` : ''}</td>`; }).join('')}
+      </tr>`; }).join('')}</tbody></table></div></div>`;
+  }
+
+  function csv(r) {
+    const qs = r.questions;
+    const lines = [['Pessoa', 'Status', 'Vinho', ...qs.map((q) => q.label)]];
+    for (const p of r.participants) for (const L of r.letters) {
+      lines.push([p.name, p.submittedAt ? 'enviado' : 'em andamento', L, ...qs.map((q) => { const v = p.answers[L]?.[q.id]; return isAnswered(q, v) ? fmtAnswer(q, v) : ''; })]);
+    }
+    const text = '﻿' + lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    a.download = (r.name || 'avaliacoes').replace(/[^\w\- ]+/g, '') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  app.onclick = async (e) => {
+    const t = e.target.closest('[data-a],[data-tab],[data-link]'); if (!t) return;
+    if (t.matches('[data-link]')) { e.preventDefault(); return go(t.getAttribute('href')); }
+    const r = st.room;
+    if (t.dataset.tab) { st.tab = t.dataset.tab; store.set('adminTab', st.tab); render(); return; }
+    const a = t.dataset.a;
+    if (a === 'copyInvite') copy(invite(r, location.origin + '/s/' + r.id), 'Convite copiado! Cole no grupo. 🍷');
+    if (a === 'copyAdmin') copy(location.origin + '/admin/' + r.id + '#t=' + entry.token, 'Link de administrador copiado.');
+    if (a === 'share') { try { await navigator.share({ title: r.name, text: invite(r, location.origin + '/s/' + r.id) }); } catch (_) {} }
+    if (a === 'csv') csv(r);
+    if (a === 'toggleStatus') {
+      const closing = r.status === 'open';
+      if (closing && !confirm('Encerrar as avaliações? Ninguém mais poderá enviar ou alterar respostas (você pode reabrir depois).')) return;
+      st.room = await api('PUT', `/rooms/${roomId}/admin`, { status: closing ? 'closed' : 'open' }, headers); render();
+    }
+    if (a === 'removeP') {
+      const p = r.participants.find((x) => x.id === t.dataset.id);
+      if (p && confirm(`Remover ${p.name} e todas as respostas dessa pessoa?`)) { st.room = await api('DELETE', `/rooms/${roomId}/admin/${p.id}`, null, headers); render(); }
+    }
+    if (a === 'saveWines') {
+      t.disabled = true;
+      try { st.room = await api('PUT', `/rooms/${roomId}/admin`, { wines: st.winesDraft || r.wines }, headers); st.winesDraft = null; toast('Gabarito salvo!'); render(); }
+      catch (err) { toast(err.message); t.disabled = false; }
+    }
+  };
+  app.onchange = (e) => {
+    const t = e.target;
+    if (t.dataset.a === 'person') { st.person = t.value; render(); }
+    if (t.dataset.a === 'drafts') { st.includeDrafts = t.checked; render(); }
+  };
+  app.oninput = (e) => {
+    const t = e.target; if (!t.dataset.w) return;
+    st.winesDraft = st.winesDraft || JSON.parse(JSON.stringify(st.room.wines));
+    const w = st.winesDraft[t.dataset.w] = st.winesDraft[t.dataset.w] || {};
+    w[t.dataset.k] = t.dataset.k === 'price' ? (t.value ? Number(t.value) : null) : t.value;
+  };
+
+  await load();
+  window.__poll = setInterval(load, 5000);
+}
+
+route();
+</script>
+</body>
+</html>
