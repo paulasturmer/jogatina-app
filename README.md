@@ -6,7 +6,7 @@ App Android nativo (Kotlin + Jetpack Compose) de placar para **pickleball** e **
 
 ## Funcionalidades
 
-- **Beach tennis (esporte principal):** pontos 0/15/30/40/game, com **vantagem** ou **ponto de ouro**. Sets de 6 games com diferença de 2 e tie-break em 6-6 (até 7, com diferença de 2). Partidas de 1, 3 ou 5 sets.
+- **Beach tennis (esporte principal):** pontos 0/15/30/40/game, com **vantagem** ou **ponto de ouro**. Sets de 6 games com diferença de 2 e tie-break em 6-6 (até 7, com diferença de 2). Partidas de 1, 3 ou 5 sets; o padrão é **set único**.
 - **Pickleball (rally scoring):** todo rally vale ponto. Sets de 11, 15 ou 21 pontos com diferença mínima de 2 e sem teto (21-20 continua, 23-21 fecha). Partidas de 1, 3 ou 5 sets. No set decisivo há aviso opcional de troca de lado na metade do alvo (11, 8 ou 6 pontos), com som e aviso na tela.
 - **Saque:** no início da partida o app pergunta quem saca. Depois o saque é controlado sozinho e aparece no chip **SAQUE** e com ● na notificação. Tocar no chip permite corrigir quem começou.
   - Beach tennis: alterna a cada game. No tie-break, o primeiro ponto é de um time e depois alterna a cada 2 pontos. Quem começou o tie-break recebe o primeiro game do set seguinte.

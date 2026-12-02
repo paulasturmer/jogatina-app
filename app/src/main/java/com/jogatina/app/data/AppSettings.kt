@@ -64,7 +64,8 @@ data class AppSettings(
     val pickleballBestOf: Int = 3,
     val pickleballSideSwitch: Boolean = true,
     val beachDeuceMode: DeuceMode = DeuceMode.ADVANTAGE,
-    val beachBestOf: Int = 3,
+    /** Set único é o padrão no beach tennis. */
+    val beachBestOf: Int = 1,
     val smartThings: SmartThingsConfig = SmartThingsConfig(),
 ) {
     val names: TeamPair<String> get() = TeamPair(team1Name, team2Name)

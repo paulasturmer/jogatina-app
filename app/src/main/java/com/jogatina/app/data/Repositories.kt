@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.map
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore("settings")
 private val Context.gameStore: DataStore<Preferences> by preferencesDataStore("game")
 
+private const val SETTINGS_VERSION = 2
+
 class SettingsRepository(context: Context) {
     private val store = context.applicationContext.settingsStore
 
@@ -55,7 +57,8 @@ class SettingsRepository(context: Context) {
             pickleballBestOf = p[K.pbBestOf] ?: d.pickleballBestOf,
             pickleballSideSwitch = p[K.pbSide] ?: d.pickleballSideSwitch,
             beachDeuceMode = p[K.btDeuce]?.let { runCatching { DeuceMode.valueOf(it) }.getOrNull() } ?: d.beachDeuceMode,
-            beachBestOf = p[K.btBestOf] ?: d.beachBestOf,
+            // Até a versão 2 das configurações o padrão era melhor de 3; migra para set único.
+            beachBestOf = if ((p[K.version] ?: 1) < SETTINGS_VERSION) d.beachBestOf else p[K.btBestOf] ?: d.beachBestOf,
             smartThings = SmartThingsConfig(
                 mode = p[K.stMode]?.let { runCatching { SmartThingsMode.valueOf(it) }.getOrNull() } ?: st.mode,
                 acceptAnyApp = p[K.stAnyApp] ?: st.acceptAnyApp,
@@ -90,6 +93,7 @@ class SettingsRepository(context: Context) {
         p[K.pbSide] = s.pickleballSideSwitch
         p[K.btDeuce] = s.beachDeuceMode.name
         p[K.btBestOf] = s.beachBestOf
+        p[K.version] = SETTINGS_VERSION
         p[K.stMode] = s.smartThings.mode.name
         p[K.stAnyApp] = s.smartThings.acceptAnyApp
         p[K.stToken] = s.smartThings.token
@@ -121,6 +125,7 @@ class SettingsRepository(context: Context) {
         val pbSide = booleanPreferencesKey("pb_side_switch")
         val btDeuce = stringPreferencesKey("bt_deuce")
         val btBestOf = intPreferencesKey("bt_best_of")
+        val version = intPreferencesKey("settings_version")
         val stMode = stringPreferencesKey("st_mode")
         val stAnyApp = booleanPreferencesKey("st_any_app")
         val stToken = stringPreferencesKey("st_token")

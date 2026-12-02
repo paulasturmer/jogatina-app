@@ -98,4 +98,11 @@ class DataLayerTest {
         assertTrue(d.process("tag2", DeviceReading(buttonValue = "double", buttonTimestamp = "t3")).events.isEmpty())
         assertFalse(d.process("tag2", DeviceReading(buttonValue = "held", buttonTimestamp = "t3")).resetSwitch)
     }
+
+    @Test
+    fun `beach tennis e set unico por padrao`() {
+        val s = AppSettings()
+        assertEquals(com.jogatina.domain.Sport.BEACH_TENNIS, s.lastSport)
+        assertEquals(BeachTennisRules(DeuceMode.ADVANTAGE, bestOf = 1), s.rulesFor(com.jogatina.domain.Sport.BEACH_TENNIS))
+    }
 }
